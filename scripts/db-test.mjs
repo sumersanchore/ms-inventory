@@ -36,6 +36,7 @@ async function runWithEnv(env) {
         SESSION_SECRET: "disposable-browser-fixture-secret-only",
         IDENTITY_LOCAL_PREVIEW: "true",
         MS_E2E_FIXTURES: "1",
+        PLAYWRIGHT_PORT: env.PLAYWRIGHT_PORT ?? String(await findFreePort()),
       },
       stdio: "inherit",
     });

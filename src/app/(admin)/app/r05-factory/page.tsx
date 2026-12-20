@@ -21,25 +21,25 @@ export default function FactoryReportPage() {
   }, []);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="R05" title="Factory & custody" subtitle="Production WIP, external job-work vendor custody, and active tool checkouts." offlineMode="Cached" />
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="rounded-[6px] border border-[#E1E7EF] bg-white p-4">
-          <h2 className="mb-3 text-[15px] font-medium">Production runs ({runs.length})</h2>
-          {runs.length === 0 ? <p className="text-[13px] text-[#526579]">No runs yet.</p> : runs.map((r) => (
-            <div key={r.id} className="flex justify-between border-b border-[#E1E7EF] py-2 text-[13px]"><span>{r.number} · {r.output_name}</span><span className="tabular-nums font-medium">{formatInr(r.wip_value)}</span></div>
+        <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)]">
+          <h2 className="mb-3 text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">Production runs ({runs.length})</h2>
+          {runs.length === 0 ? <p className="text-[13px] text-[#64748B]">No runs yet.</p> : runs.map((r) => (
+            <div key={r.id} className="flex justify-between border-b border-[#E2E8F0] py-2 text-[13px]"><span>{r.number} · {r.output_name}</span><span className="tabular-nums font-medium">{formatInr(r.wip_value)}</span></div>
           ))}
         </div>
-        <div className="rounded-[6px] border border-[#E1E7EF] bg-white p-4">
-          <h2 className="mb-3 text-[15px] font-medium">Job work custody ({jobs.length})</h2>
-          {jobs.length === 0 ? <p className="text-[13px] text-[#526579]">No challans yet.</p> : jobs.map((j) => (
-            <div key={j.id} className="flex justify-between border-b border-[#E1E7EF] py-2 text-[13px]"><span>{j.number} · {j.processor_name}</span><span className="tabular-nums">{formatQtyDisplay(j.sent_qty)}</span></div>
+        <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)]">
+          <h2 className="mb-3 text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">Job work custody ({jobs.length})</h2>
+          {jobs.length === 0 ? <p className="text-[13px] text-[#64748B]">No challans yet.</p> : jobs.map((j) => (
+            <div key={j.id} className="flex justify-between border-b border-[#E2E8F0] py-2 text-[13px]"><span>{j.number} · {j.processor_name}</span><span className="tabular-nums">{formatQtyDisplay(j.sent_qty)}</span></div>
           ))}
         </div>
-        <div className="rounded-[6px] border border-[#E1E7EF] bg-white p-4">
-          <h2 className="mb-3 text-[15px] font-medium">Checked-out tools ({tools.length})</h2>
-          {tools.length === 0 ? <p className="text-[13px] text-[#526579]">No tools checked out.</p> : tools.map((t) => (
-            <div key={t.id} className="flex justify-between border-b border-[#E1E7EF] py-2 text-[13px]"><span><strong>{t.tag}</strong> · {t.holder_name}</span><StatusPill tone="warning">{t.due_on}</StatusPill></div>
+        <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)]">
+          <h2 className="mb-3 text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">Checked-out tools ({tools.length})</h2>
+          {tools.length === 0 ? <p className="text-[13px] text-[#64748B]">No tools checked out.</p> : tools.map((t) => (
+            <div key={t.id} className="flex justify-between border-b border-[#E2E8F0] py-2 text-[13px]"><span><strong>{t.tag}</strong> · {t.holder_name}</span><StatusPill tone="warning">{t.due_on}</StatusPill></div>
           ))}
         </div>
       </div>

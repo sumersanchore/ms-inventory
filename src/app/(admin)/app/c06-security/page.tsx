@@ -30,18 +30,18 @@ export default function SecurityPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="C06" title="Account security & devices" subtitle="Manage enrolled offline devices and single-owner access epoch controls." offlineMode="Online" />
-      <form onSubmit={enroll} className="flex flex-wrap gap-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5">
-        <input required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Warehouse Tablet #1" className="h-10 flex-1 min-w-[200px] rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <button type="submit" className="h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Enroll device</button>
+      <form onSubmit={enroll} className="flex flex-wrap gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)]">
+        <input required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Warehouse Tablet #1" className="min-h-[44px] flex-1 min-w-[200px] rounded-[12px] border border-[#E2E8F0] px-3.5 text-[14px] font-medium" />
+        <button type="submit" className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Enroll device</button>
       </form>
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2.5">Device</th><th className="px-4 py-2.5">Epoch</th><th className="px-4 py-2.5">Lease Expires</th><th className="px-4 py-2.5">Status</th></tr></thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">Device</th><th className="px-5 py-3.5">Epoch</th><th className="px-5 py-3.5">Lease Expires</th><th className="px-5 py-3.5">Status</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
             {devices.map((d) => (
-              <tr key={d.id}><td className="px-4 py-2.5 font-medium">{d.label}</td><td className="px-4 py-2.5">v{d.epoch}</td><td className="px-4 py-2.5">{d.lease_expires_at ? new Date(d.lease_expires_at).toLocaleDateString() : "—"}</td><td className="px-4 py-2.5"><StatusPill tone={d.revoked_at ? "danger" : "success"}>{d.revoked_at ? "Revoked" : "Active"}</StatusPill></td></tr>
+              <tr key={d.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3.5 font-medium">{d.label}</td><td className="px-5 py-3.5">v{d.epoch}</td><td className="px-5 py-3.5">{d.lease_expires_at ? new Date(d.lease_expires_at).toLocaleDateString() : "—"}</td><td className="px-5 py-3.5"><StatusPill tone={d.revoked_at ? "danger" : "success"}>{d.revoked_at ? "Revoked" : "Active"}</StatusPill></td></tr>
             ))}
           </tbody>
         </table>

@@ -26,26 +26,24 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response;
   try {
     const data = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-      const [docs, shipments, externalSupplies] = await Promise.all([
-        client.query(
-          `SELECT d.id, d.kind, d.state, d.number, d.business_date::text, d.party_id, d.snapshot,
-                  p.name AS party_name,
-                  coalesce((SELECT sum(dl.base_qty) FROM inv.doc_line dl WHERE dl.company_id = d.company_id AND dl.doc_id = d.id), 0)::text AS total_qty,
-                  coalesce((SELECT sum(coalesce(dl.net, dl.base_qty * coalesce(dl.rate, 0)) + coalesce(dl.tax, 0)) FROM inv.doc_line dl WHERE dl.company_id = d.company_id AND dl.doc_id = d.id), 0)::text AS total_amount
-           FROM inv.document d
-           LEFT JOIN inv.party p ON (p.company_id, p.id) = (d.company_id, d.party_id)
-           WHERE d.company_id = $1 AND d.kind IN ('quote','sale_order','dispatch','invoice','sell_now','sales_return','credit_note')
-           ORDER BY d.business_date DESC, d.posted_at DESC NULLS LAST, d.id DESC LIMIT 200`,
-          [auth.session.companyId],
-        ),
-        client.query("SELECT * FROM inv.shipment WHERE company_id = $1 ORDER BY sealed_at DESC NULLS LAST LIMIT 50", [auth.session.companyId]),
-        client.query(
-          `SELECT es.*, p.name AS supplier_name
-           FROM inv.external_supply es JOIN inv.party p ON (p.company_id, p.id) = (es.company_id, es.supplier_id)
-           WHERE es.company_id = $1 ORDER BY es.created_at DESC LIMIT 50`,
-          [auth.session.companyId],
-        ),
-      ]);
+      const docs = await client.query(
+        `SELECT d.id, d.kind, d.state, d.number, d.business_date::text, d.party_id, d.snapshot,
+                p.name AS party_name,
+                coalesce((SELECT sum(dl.base_qty) FROM inv.doc_line dl WHERE dl.company_id = d.company_id AND dl.doc_id = d.id), 0)::text AS total_qty,
+                coalesce((SELECT sum(coalesce(dl.net, dl.base_qty * coalesce(dl.rate, 0)) + coalesce(dl.tax, 0)) FROM inv.doc_line dl WHERE dl.company_id = d.company_id AND dl.doc_id = d.id), 0)::text AS total_amount
+         FROM inv.document d
+         LEFT JOIN inv.party p ON (p.company_id, p.id) = (d.company_id, d.party_id)
+         WHERE d.company_id = $1 AND d.kind IN ('quote','sale_order','dispatch','invoice','sell_now','sales_return','credit_note')
+         ORDER BY d.business_date DESC, d.posted_at DESC NULLS LAST, d.id DESC LIMIT 200`,
+        [auth.session.companyId],
+      );
+      const shipments = await client.query("SELECT * FROM inv.shipment WHERE company_id = $1 ORDER BY sealed_at DESC NULLS LAST LIMIT 50", [auth.session.companyId]);
+      const externalSupplies = await client.query(
+        `SELECT es.*, p.name AS supplier_name
+         FROM inv.external_supply es JOIN inv.party p ON (p.company_id, p.id) = (es.company_id, es.supplier_id)
+         WHERE es.company_id = $1 ORDER BY es.created_at DESC LIMIT 50`,
+        [auth.session.companyId],
+      );
       return { documents: docs.rows, shipments: shipments.rows, externalSupplies: externalSupplies.rows };
     });
     return NextResponse.json({ ok: true, ...data });
@@ -175,6 +173,7 @@ export async function POST(req: NextRequest) {
 
       if (d.action === "dispatch_post" || d.action === "sell_now") {
         const qty = D(d.qty);
+        if (qty.lte(0) || D(d.rate).lt(0)) throw new AppError("INVALID_QTY", "Quantity must be positive and rate cannot be negative.", 400);
         const locId = await ensureWarehouseSellableLocation(client, auth.session.companyId, d.warehouseId);
         const item = (await client.query<{ base_unit_id: string; tracking: "none" | "lot" | "serial" }>("SELECT base_unit_id, tracking FROM inv.item WHERE company_id = $1 AND id = $2", [auth.session.companyId, d.itemId])).rows[0];
         if (!item) throw new AppError("ITEM_NOT_FOUND", "Item not found.", 404);
@@ -217,6 +216,7 @@ export async function POST(req: NextRequest) {
 
       if (d.action === "return_receive") {
         const qty = D(d.qty);
+        if (qty.lte(0) || D(d.rate).lt(0)) throw new AppError("INVALID_QTY", "Return quantity must be positive and rate cannot be negative.", 400);
         const holdLoc = await ensureWarehouseHoldLocation(client, auth.session.companyId, d.warehouseId);
         const item = (await client.query<{ base_unit_id: string; tracking: "none" | "lot" | "serial" }>("SELECT base_unit_id, tracking FROM inv.item WHERE company_id = $1 AND id = $2", [auth.session.companyId, d.itemId])).rows[0];
         if (!item) throw new AppError("ITEM_NOT_FOUND", "Item not found.", 404);

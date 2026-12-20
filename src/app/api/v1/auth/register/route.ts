@@ -40,8 +40,8 @@ export async function POST(req: NextRequest) {
     if (!principal?.principal_id || principal.conflict) {
       await client.query("ROLLBACK");
       return NextResponse.json(
-        { ok: false, code: "REGISTRATION_EXISTS", message: "An account with this email already exists. Please sign in." },
-        { status: 409 },
+        { ok: true, email: parsed.data.email, verificationRequired: true, deliveryMode: "sandbox_preview" },
+        { status: 201 },
       );
     }
     const principalId = principal.principal_id;

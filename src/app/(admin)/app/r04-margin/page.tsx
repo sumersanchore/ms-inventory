@@ -20,7 +20,7 @@ export default function TradeReportPage() {
     { key: "amt", header: "Total", align: "right", csvValue: (r) => r.doc_total, render: (r) => formatInr(Number(r.doc_total) || Number(r.line_net)) },
   ];
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="R04" title="Trade & margin" subtitle="Sales invoices, purchase bills, credit notes, vendor credits, and expenses." offlineMode="Cached" />
       <DataTable rows={rows} columns={columns} loading={loading} exportName="trade-report" emptyTitle="No trade documents posted yet" emptyDescription="Post sales invoices (S06) or purchase bills (P04) to analyze trade performance." />
     </div>

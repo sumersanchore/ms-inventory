@@ -1,5 +1,7 @@
 # Final API, Offline, UI/UX, and Test Report
 
+This earlier audit is retained for provenance. The [current root npm handoff](handoffs/phase-01.md) records the locally reproduced checks, current security gates and release limits.
+
 ## API Coverage
 40 Route Handlers under `src/app/api/v1/` cover health/readiness, auth/registration/verification/password reset, onboarding/checklist/dashboard, global search, bootstrap metadata, devices, sync (`hello`, `push`, `pull`, `receipts/[id]`), masters (`locations`, `units`, `taxonomy`, `items`, `parties`, `price-lists`, `employees`), imports, openings, stock (`stock`, `ledger`, `movements`), counts, trace/recalls, replenishment, labels, purchases, sales, finance, production, jobwork, tools, reports/CSV exports, settings/support/grants, and isolated `/api/v1/staff`.
 

@@ -1,5 +1,7 @@
 # Final Database Report
 
+This earlier audit is retained for provenance. The [current root npm handoff](handoffs/phase-01.md) records the locally reproduced checks, current security gates and release limits.
+
 **Engine Verified:** PostgreSQL `17.12` (Supabase, TLS enabled)
 **Runtime Role:** `inv_app` (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOBYPASSRLS`)
 **Migration Role:** Separate owner credential (`MIGRATION_DATABASE_URL`) stored only in `.env`

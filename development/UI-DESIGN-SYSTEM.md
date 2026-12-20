@@ -1,52 +1,62 @@
 # MS Inventory UI Design System
 
-The root Next.js layout ships a local Inter Variable font asset. Chromium checks cover the owner layout at 360, 1024 and 1440 px and the 44 px mobile navigation target. Per-screen responsive and accessibility reviews remain open.
+Centralized design system powered by `Plus Jakarta Sans Variable` (locally bundled via `@fontsource-variable/plus-jakarta-sans` with `font-display: swap` and automatically precached by the service worker for offline use).
 
-
-Centralized semantic design tokens aligned with Zoho Inventory's clarity and operational focus, adapted for industrial inventory management.
+Tokens live in `src/components/ui/tokens.css` and `src/components/ui/tokens.ts`.
 
 ## Color System
 
 | Token | Hex | Usage |
 |---|---|---|
-| Primary Blue | `#0859B6` | Primary CTAs, active links, focus ring |
-| Primary Hover | `#064B9A` | Hover state for primary buttons |
-| Sidebar | `#14263D` | Left navigation background |
-| Sidebar Active | `#21476F` | Active navigation item surface |
-| Page Background | `#F5F7FA` | Workspace canvas |
-| Surface | `#FFFFFF` | Cards, tables, forms, drawers |
-| Primary Text | `#172B40` | Headings, body, numeric totals |
-| Secondary Text | `#526579` | Labels, metadata, helper text |
-| Border | `#E1E7EF` | Card dividers, table grid, inputs |
-| Success | `#11664D` | Confirmed, posted, passed, available |
-| Warning | `#A15C05` | Pending sync, low stock, hold, partial |
-| Danger | `#A12222` | Error, conflict, rejected, overdue, out-of-stock |
-| Information | `#0859B6` | Informational banners, cached badges |
+| Primary Blue | `#0057A8` | Dashboard primary actions, selected navigation, focus ring |
+| Secondary Blue | `#005097` | Hover/active state for primary blue controls |
+| Dark Headings | `#0F172A` | Headings, stat figures, labels |
+| Body Text | `#1E293B` | Body copy, table values |
+| Muted Text | `#64748B` | Subtitles, metadata, table headers |
+| Main Background | `#F1F5F9` | Outer application canvas |
+| Cards & Panels | `#FFFFFF` | Floating sidebar, cards, modals, drawers |
+| Soft Background | `#F8FAFC` | Workspace body inside rounded panel, table headers |
+| Borders | `#E2E8F0` | Subtle dividers, card outlines, input borders |
+| Accent Red | `#D32F2F` | Public CTAs and destructive actions |
+| Red Hover | `#B71C1C` | Hover state for red CTAs and high-contrast error text |
+| Dark Blue Footer | `#023969` | Public footer and isolated staff header |
+| Success | `#11664D` | Confirmed, posted, available (`#ECFDF5` soft bg) |
+| Warning | `#92400E` | Pending sync, hold, low stock (`#FFFBEB` soft bg) |
 
 ## Typography
 
-- **Family:** Inter with system fallback (`system-ui, -apple-system, sans-serif`)
-- **Page title:** `24px`, semibold
-- **Section title:** `18px`, semibold
-- **Card title:** `15px`, medium
-- **Body:** `14px`
-- **Table:** `13px–14px`
-- **Form labels:** `13px–14px`
-- **Helper text:** `12px`
-- **Numbers:** `tabular-nums` everywhere for quantities, stock counts, and INR currency
+- **Family:** `Plus Jakarta Sans Variable` (`font-display: swap`, offline bundled `.woff2`)
+- **Heading tracking:** `-0.04em`
+- **Body line height:** `1.65` (`1.6–1.75`)
+- **Hero headings:** `clamp(2.5rem, 4.2vw + 1rem, 4.5rem)`, `800`
+- **Section headings:** `clamp(2rem, 2.8vw + 1rem, 3.5rem)`, `800`
+- **Page titles:** `clamp(1.5rem, 1vw + 1.1rem, 2rem)`, `800`
+- **Card headings:** `clamp(1.125rem, 0.6vw + 0.9rem, 1.5rem)`, `700`
+- **Subheadings:** `clamp(1rem, 0.25vw + 0.92rem, 1.125rem)`, `700`
+- **Body text:** `clamp(0.9375rem, 0.15vw + 0.89rem, 1.0625rem)`, `500`
+- **Navigation:** `14px`, `600`
+- **Buttons:** `clamp(0.875rem, 0.12vw + 0.84rem, 0.9375rem)`, `600`
+- **Form labels:** `13px`, `700`
+- **Input fields:** `clamp(0.875rem, 0.18vw + 0.83rem, 1rem)`, `500`
+- **Table headers:** `12–13px`, `700`
+- **Table content:** `14px`, `500`
+- **Badges:** `11–12px`, `700`
+- **Statistics:** `clamp(1.5rem, 1vw + 1.1rem, 2rem)`, `800`, `tabular-nums`
 
-## Spacing & Layout
+## Layout & Spacing
 
-- Scale: `4px`, `8px`, `12px`, `16px`, `20px`, `24px`, `32px`
-- Desktop sidebar: `224px` (collapsed: `64px`)
-- Top navbar: `60px`
-- Page padding: `24px` desktop, `16px` mobile
-- Card padding: `16px–20px`
-- Input height: `40px` desktop, `44px` mobile
-- Table row height: `44px–48px`
-- Border radius: `6px`
-- Mobile bottom navigation (`< 768px`): `Home`, `Items`, `Scan`, `More` (`44px` minimum touch target)
+- `8px` spacing scale throughout
+- Outer application spacing: `16–20px`
+- Floating white collapsible sidebar: `260px` expanded, `76px` collapsed, `24px` radius, user profile pinned at bottom
+- Rounded main content panel: `24–28px` radius
+- Top header: `72px` height with breadcrumbs
+- Content padding: `24–32px` desktop/tablet, `20px` mobile
+- Mobile bottom navigation (`< 768px`): `Home`, `Items`, `Scan`, `More` (`44px` min targets)
 
-## Visual Guardrails
+## Components & Interactions
 
-No glassmorphism, excessive gradients, oversized cards, decorative illustrations on operational screens, or hardcoded statistics. Keep one primary action per screen header.
+- Cards: `16–18px` radius, `#E2E8F0` border, subtle shadow, up to `3px` hover lift on interactive cards
+- Buttons & inputs: `12px` radius, `44–46px` height
+- Lucide React outline icons in soft pastel icon containers
+- Smooth `150–250ms` transitions with `prefers-reduced-motion` support
+- No excessive gradients, heavy shadows, or decorative mock stats

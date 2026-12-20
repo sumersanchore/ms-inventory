@@ -1,7 +1,45 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { AlertCircle, Inbox, RefreshCw } from "lucide-react";
+
+export type PastelTone = "blue" | "emerald" | "amber" | "red" | "slate" | "indigo";
+
+const PASTEL_STYLES: Record<PastelTone, string> = {
+  blue: "bg-[#EFF6FF] text-[#0057A8] border border-[#BFDBFE]/60",
+  emerald: "bg-[#ECFDF5] text-[#11664D] border border-[#A7F3D0]/60",
+  amber: "bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]/70",
+  red: "bg-[#FEF2F2] text-[#D32F2F] border border-[#FECACA]/70",
+  slate: "bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]",
+  indigo: "bg-[#EEF2FF] text-[#3730A3] border border-[#C7D2FE]/60",
+};
+
+export function IconBadge({
+  tone = "blue",
+  size = "md",
+  children,
+  className = "",
+}: {
+  tone?: PastelTone;
+  size?: "sm" | "md" | "lg";
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const sz =
+    size === "sm"
+      ? "h-9 w-9 rounded-[11px]"
+      : size === "lg"
+        ? "h-12 w-12 rounded-[16px]"
+        : "h-10 w-10 rounded-[12px]";
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center ${sz} ${PASTEL_STYLES[tone]} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function StatusPill({
   tone = "neutral",
@@ -12,18 +50,55 @@ export function StatusPill({
 }) {
   const cls =
     tone === "success"
-      ? "bg-[#E8F5F0] text-[#11664D] border-[#11664D]/20"
+      ? "bg-[#ECFDF5] text-[#11664D] border-[#A7F3D0]"
       : tone === "warning"
-        ? "bg-[#FFF5E5] text-[#A15C05] border-[#A15C05]/20"
+        ? "bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]"
         : tone === "danger"
-          ? "bg-[#FDECEC] text-[#A12222] border-[#A12222]/20"
+          ? "bg-[#FEF2F2] text-[#B71C1C] border-[#FECACA]"
           : tone === "primary"
-            ? "bg-[#EBF3FC] text-[#0859B6] border-[#0859B6]/20"
-            : "bg-slate-100 text-[#526579] border-[#E1E7EF]";
+            ? "bg-[#EFF6FF] text-[#0057A8] border-[#BFDBFE]"
+            : "bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]";
   return (
-    <span className={`inline-flex items-center rounded-[6px] border px-2 py-0.5 text-[12px] font-medium whitespace-nowrap ${cls}`}>
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[clamp(0.6875rem,0.08vw+0.66rem,0.75rem)] font-bold leading-5 whitespace-nowrap ${cls}`}
+    >
       {children}
     </span>
+  );
+}
+
+export function SegmentedFilter<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+  className = "",
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  return (
+    <div role="tablist" aria-label={ariaLabel} className={`ds-segmented ${className}`}>
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            data-active={active ? "true" : "false"}
+            onClick={() => onChange(opt.value)}
+            className="ds-segmented-item"
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -50,20 +125,24 @@ export function PageHeader({
           : "neutral";
 
   return (
-    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-[4px] bg-[#E1E7EF] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#172B40]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#475569] shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
             {screenId}
           </span>
-          <h1 className="text-[22px] sm:text-[24px] font-semibold tracking-tight text-[#172B40] leading-tight">
-            {title}
-          </h1>
+          <h1 className="type-page-title">{title}</h1>
           {offlineMode ? <StatusPill tone={modeTone}>{offlineMode}</StatusPill> : null}
         </div>
-        {subtitle ? <p className="mt-1 text-[13px] text-[#526579]">{subtitle}</p> : null}
+        {subtitle ? (
+          <p className="mt-1.5 max-w-3xl text-[15px] font-medium leading-relaxed text-[#64748B]">
+            {subtitle}
+          </p>
+        ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">{actions}</div> : null}
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0 no-print">{actions}</div>
+      ) : null}
     </div>
   );
 }
@@ -78,13 +157,15 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[6px] border border-dashed border-[#E1E7EF] bg-white px-6 py-12 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[6px] bg-[#F5F7FA] text-[#526579]">
-        <Inbox className="h-5 w-5" />
-      </div>
-      <h3 className="text-[15px] font-medium text-[#172B40]">{title}</h3>
-      <p className="mt-1 max-w-md text-[13px] text-[#526579]">{description}</p>
-      {action ? <div className="mt-4">{action}</div> : null}
+    <div className="flex flex-col items-center justify-center rounded-[18px] border border-dashed border-[#CBD5E1] bg-[#FFFFFF] px-6 py-12 text-center shadow-[var(--shadow-card)]">
+      <IconBadge tone="slate" size="lg" className="mb-4">
+        <Inbox className="h-6 w-6" strokeWidth={1.75} />
+      </IconBadge>
+      <h3 className="text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">{title}</h3>
+      <p className="mt-1.5 max-w-md text-[14px] font-medium leading-relaxed text-[#64748B]">
+        {description}
+      </p>
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }
@@ -101,22 +182,24 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start justify-between gap-3 rounded-[6px] border border-[#A12222]/25 bg-[#FDECEC] p-4 sm:flex-row sm:items-center"
+      className="flex flex-col items-start justify-between gap-4 rounded-[18px] border border-[#FECACA] bg-[#FEF2F2] p-5 sm:flex-row sm:items-center"
     >
-      <div className="flex items-start gap-2.5">
-        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#A12222]" />
+      <div className="flex items-start gap-3">
+        <IconBadge tone="red" size="md">
+          <AlertCircle className="h-5 w-5" strokeWidth={1.75} />
+        </IconBadge>
         <div>
-          <p className="text-[14px] font-medium text-[#A12222]">{title}</p>
-          <p className="text-[13px] text-[#172B40]">{message}</p>
+          <p className="text-[15px] font-bold text-[#B71C1C]">{title}</p>
+          <p className="mt-0.5 text-[14px] font-medium text-[#1E293B]">{message}</p>
         </div>
       </div>
       {onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#A12222]/30 bg-white px-3 text-[13px] font-medium text-[#A12222] hover:bg-red-50"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[12px] border border-[#FECACA] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#D32F2F] hover:bg-[#FEF2F2] hover:text-[#B71C1C] cursor-pointer"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
+          <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
           Retry
         </button>
       ) : null}
@@ -126,10 +209,14 @@ export function ErrorState({
 
 export function LoadingSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="rounded-[6px] border border-[#E1E7EF] bg-white p-4">
+    <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)]">
       <div className="space-y-3">
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="h-9 animate-pulse rounded-[6px] bg-slate-100" />
+          <div
+            key={i}
+            className="h-11 animate-pulse rounded-[12px] bg-[#F1F5F9]"
+            style={{ opacity: Math.max(0.45, 1 - i * 0.1) }}
+          />
         ))}
       </div>
     </div>
@@ -142,37 +229,59 @@ export function MetricCard({
   hint,
   tone = "default",
   href,
+  icon,
 }: {
   label: string;
   value: string | number;
   hint?: string;
   tone?: "default" | "success" | "warning" | "danger" | "primary";
   href?: string;
+  icon?: React.ReactNode;
 }) {
   const valueClass =
     tone === "success"
       ? "text-[#11664D]"
       : tone === "warning"
-        ? "text-[#A15C05]"
+        ? "text-[#92400E]"
         : tone === "danger"
-          ? "text-[#A12222]"
+          ? "text-[#D32F2F]"
           : tone === "primary"
-            ? "text-[#0859B6]"
-            : "text-[#172B40]";
+            ? "text-[#0057A8]"
+            : "text-[#0F172A]";
+  const badgeTone: PastelTone =
+    tone === "success"
+      ? "emerald"
+      : tone === "warning"
+        ? "amber"
+        : tone === "danger"
+          ? "red"
+          : tone === "primary"
+            ? "blue"
+            : "slate";
+
   const content = (
-    <div className="h-full rounded-[6px] border border-[#E1E7EF] bg-white p-4 transition-colors hover:border-[#0859B6]/40">
-      <p className="text-[12px] font-medium text-[#526579]">{label}</p>
-      <p className={`mt-1.5 text-[22px] font-semibold tabular-nums leading-none ${valueClass}`}>
-        {value}
-      </p>
-      {hint ? <p className="mt-2 text-[12px] text-[#526579]">{hint}</p> : null}
+    <div
+      className={`flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)] ${
+        href ? "ds-card-interactive" : ""
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[13px] font-bold leading-snug text-[#64748B]">{label}</p>
+        {icon ? <IconBadge tone={badgeTone} size="sm">{icon}</IconBadge> : null}
+      </div>
+      <div className="mt-3 min-w-0">
+        <p className={`break-words text-[clamp(1.375rem,0.9vw+1rem,1.9rem)] font-extrabold leading-tight tracking-[-0.04em] tabular-nums ${valueClass}`}>
+          {value}
+        </p>
+        {hint ? <p className="mt-1.5 text-[13px] font-medium text-[#64748B]">{hint}</p> : null}
+      </div>
     </div>
   );
   if (href) {
     return (
-      <a href={href} className="block h-full">
+      <Link href={href} className="block h-full focus-visible:rounded-[18px]">
         {content}
-      </a>
+      </Link>
     );
   }
   return content;
@@ -199,21 +308,26 @@ export function ConfirmDialog({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[85] flex items-center justify-center bg-[#14263D]/40 p-4" onClick={onCancel}>
+    <div
+      className="animate-ds-fade fixed inset-0 z-[85] flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-[2px]"
+      onClick={onCancel}
+    >
       <div
         role="alertdialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-[6px] border border-[#E1E7EF] bg-white p-5 shadow-lg"
+        className="animate-ds-pop w-full max-w-md rounded-[24px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-popover)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-[16px] font-semibold text-[#172B40]">{title}</h2>
-        <p className="mt-2 text-[13px] text-[#526579]">{description}</p>
-        <div className="mt-5 flex justify-end gap-2">
+        <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#0F172A]">{title}</h2>
+        <p className="mt-2 text-[15px] font-medium leading-relaxed text-[#64748B]">
+          {description}
+        </p>
+        <div className="mt-6 flex justify-end gap-2.5">
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="h-9 rounded-[6px] border border-[#E1E7EF] bg-white px-4 text-[13px] font-medium text-[#172B40] hover:bg-slate-50"
+            className="min-h-[44px] rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC] cursor-pointer"
           >
             Cancel
           </button>
@@ -221,8 +335,10 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`h-9 rounded-[6px] px-4 text-[13px] font-medium text-white disabled:opacity-50 ${
-              danger ? "bg-[#A12222] hover:bg-[#871B1B]" : "bg-[#0859B6] hover:bg-[#064B9A]"
+            className={`min-h-[44px] rounded-[12px] px-5 text-[14px] font-semibold text-white disabled:opacity-50 cursor-pointer ${
+              danger
+                ? "bg-[#D32F2F] shadow-[var(--shadow-btn-red)] hover:bg-[#B71C1C]"
+                : "bg-[#0057A8] shadow-[var(--shadow-btn-blue)] hover:bg-[#005097]"
             }`}
           >
             {busy ? "Working..." : confirmLabel}

@@ -51,37 +51,37 @@ export default function HelpSupportPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="C09" title="Help & support" subtitle="Submit tickets and manage revocable, expiring support diagnostic consent (off by default)." offlineMode="Online" />
       <div className="grid gap-5 lg:grid-cols-2">
-        <form onSubmit={submitTicket} className="space-y-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5">
-          <h2 className="text-[15px] font-medium">Submit ticket</h2>
-          <input required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-          <textarea required rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Describe your issue..." className="w-full rounded-[6px] border border-[#E1E7EF] p-3 text-[13px]" />
-          <button type="submit" className="h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Submit ticket</button>
+        <form onSubmit={submitTicket} className="space-y-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)]">
+          <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">Submit ticket</h2>
+          <input required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="ds-control w-full text-[14px]" />
+          <textarea required rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Describe your issue..." className="w-full rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-[14px] font-medium text-[#1E293B] placeholder:text-[#94A3B8] focus:border-[#0057A8] focus:outline-none focus:ring-4 focus:ring-[#0057A8]/12" />
+          <button type="submit" className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Submit ticket</button>
         </form>
 
-        <form onSubmit={createGrant} className="space-y-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5">
-          <h2 className="text-[15px] font-medium">Temporary diagnostic access</h2>
-          <p className="text-[12px] text-[#526579]">Support staff have zero access to your business records unless you grant temporary consent here.</p>
-          <input required value={grantReason} onChange={(e) => setGrantReason(e.target.value)} placeholder="Reason for granting 24h sync diagnostics" className="h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-          <button type="submit" className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-4 text-[13px] font-medium">Grant 24h access</button>
-          <ul className="divide-y divide-[#E1E7EF] text-[13px] pt-2">
+        <form onSubmit={createGrant} className="space-y-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)]">
+          <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">Temporary diagnostic access</h2>
+          <p className="text-[12px] text-[#64748B]">Support staff have zero access to your business records unless you grant temporary consent here.</p>
+          <input required value={grantReason} onChange={(e) => setGrantReason(e.target.value)} placeholder="Reason for granting 24h sync diagnostics" className="ds-control w-full text-[14px]" />
+          <button type="submit" className="min-h-[44px] rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC] cursor-pointer disabled:opacity-50">Grant 24h access</button>
+          <ul className="divide-y divide-[#E2E8F0] text-[13px] pt-2">
             {grants.map((g) => (
               <li key={g.id} className="flex items-center justify-between py-2">
                 <span>{g.scope} · {g.reason}</span>
-                {g.revoked_at ? <StatusPill tone="danger">Revoked</StatusPill> : <button type="button" onClick={() => void revokeGrant(g.id)} className="text-[12px] font-medium text-[#A12222] hover:underline">Revoke now</button>}
+                {g.revoked_at ? <StatusPill tone="danger">Revoked</StatusPill> : <button type="button" onClick={() => void revokeGrant(g.id)} className="text-[13px] font-bold text-[#D32F2F] hover:text-[#B71C1C] hover:underline cursor-pointer">Revoke now</button>}
               </li>
             ))}
           </ul>
         </form>
       </div>
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2.5">Subject</th><th className="px-4 py-2.5">Priority</th><th className="px-4 py-2.5">State</th><th className="px-4 py-2.5">Created</th></tr></thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
-            {tickets.length === 0 ? <tr><td colSpan={4} className="px-4 py-6 text-center text-[#526579]">No support tickets yet.</td></tr> : tickets.map((t) => (
-              <tr key={t.id}><td className="px-4 py-2.5 font-medium">{t.subject}</td><td className="px-4 py-2.5">{t.priority}</td><td className="px-4 py-2.5"><StatusPill tone="primary">{t.state}</StatusPill></td><td className="px-4 py-2.5 text-[12px] text-[#526579]">{new Date(t.created_at).toLocaleString()}</td></tr>
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">Subject</th><th className="px-5 py-3.5">Priority</th><th className="px-5 py-3.5">State</th><th className="px-5 py-3.5">Created</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {tickets.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#64748B]">No support tickets yet.</td></tr> : tickets.map((t) => (
+              <tr key={t.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3.5 font-medium">{t.subject}</td><td className="px-5 py-3.5">{t.priority}</td><td className="px-5 py-3.5"><StatusPill tone="primary">{t.state}</StatusPill></td><td className="px-5 py-3.5 text-[12px] text-[#64748B]">{new Date(t.created_at).toLocaleString()}</td></tr>
             ))}
           </tbody>
         </table>

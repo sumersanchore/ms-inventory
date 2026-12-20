@@ -1,5 +1,12 @@
 # Decisions and open risks
 
+- Continue implementation in phase order after technical checks. Keep human release approval separate and pending until it is given. This reconciles the owner's request for automatic continuation with the repository's signed release handoff.
+- Keep the existing local identity preview for A01 verification and resend. Live credentials and provider selection remain open. Migration 013 adds a restricted resend broker and preserves previously recorded migrations.
+
+## UI design system override — 20 December 2026
+
+- The owner requested a global UI/UX redesign replacing the earlier Inter / dark-sidebar / 6px-radius tokens with Plus Jakarta Sans Variable (`font-display: swap`, bundled offline via `@fontsource-variable/plus-jakarta-sans`), responsive CSS `clamp()` typography (`-0.04em` heading tracking, `1.65` body line height), palette `#0057A8` / `#005097` / `#0F172A` / `#1E293B` / `#64748B` / `#F1F5F9` / `#FFFFFF` / `#F8FAFC` / `#E2E8F0` / `#D32F2F` / `#B71C1C` / `#023969`, clean white floating collapsible sidebar with pinned bottom user profile, `72px` header with breadcrumbs, rounded main content container (`24–28px` radius), `16–18px` cards, and `12px` / `44–46px` buttons and controls. All routes, screen IDs, APIs, database rules, authorization, and offline sync behavior remain preserved.
+
 ## Architecture override and review decisions ? 20 December 2026
 
 - The latest architecture request supersedes the workspace layout in the reference kit. The active release uses one root npm package, one lockfile and one Next.js standalone build. Prior Phase 00 evidence and the original kit remain reference material.

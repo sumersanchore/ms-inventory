@@ -1,1 +1,1 @@
-export { prices as POST } from "@/server/catalog/pricing"
+export { prices as POST } from "@/server/catalog/pricing";

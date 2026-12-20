@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { RefreshCw, ShieldCheck, WifiOff, X } from "lucide-react";
+import { RefreshCw, ShieldCheck, WifiOff, X, ArrowRight } from "lucide-react";
 import {
   drainActiveVault,
   enrollDeviceVault,
@@ -22,11 +22,23 @@ function subscribe(onChange: () => void) {
 }
 
 export function useOfflineSyncState() {
-  const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
+  const online = useSyncExternalStore(
+    subscribe,
+    () => navigator.onLine,
+    () => true,
+  );
   return { online };
 }
 
-export function SyncCentreDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SyncCentreDrawer({
+  open,
+  onClose,
+  companyReady = true,
+}: {
+  open: boolean;
+  onClose: () => void;
+  companyReady?: boolean;
+}) {
   const { online } = useOfflineSyncState();
   const [vault, setVault] = useState<EnrolledVaultRecord | null>(null);
   const [entries, setEntries] = useState<DecryptedOutboxEntry[]>([]);
@@ -36,17 +48,26 @@ export function SyncCentreDrawer({ open, onClose }: { open: boolean; onClose: ()
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    if (!companyReady) {
+      setVault(null);
+      setEntries([]);
+      return;
+    }
     try {
-      const [active, list] = await Promise.all([getActiveVault(), listVaultEntries()]);
+      const active = await getActiveVault();
       setVault(active);
-      setEntries(list);
+      setEntries(active ? await listVaultEntries(active) : []);
     } catch {
       setVault(null);
       setEntries([]);
     }
-  }, []);
+  }, [companyReady]);
 
   const syncNow = useCallback(async () => {
+    if (!companyReady) {
+      setStatusNote("Complete Business Setup (A03) before enabling offline sync.");
+      return;
+    }
     if (!navigator.onLine) {
       setStatusNote("Offline — entries remain encrypted in IndexedDB until connected.");
       return;
@@ -71,26 +92,31 @@ export function SyncCentreDrawer({ open, onClose }: { open: boolean; onClose: ()
     } finally {
       setBusy(false);
     }
-  }, [refresh]);
+  }, [companyReady, refresh]);
 
   useEffect(() => {
+    if (!companyReady) return;
     const timer = window.setTimeout(() => {
       void refresh();
     }, 0);
     const onOnline = () => {
       void syncNow();
     };
-    const onFocus = () => {
-      void refresh();
+    const poll = window.setInterval(() => {
+      if (navigator.onLine && document.visibilityState === "visible") void syncNow();
+    }, 60000);
+    const lock = (e: StorageEvent) => {
+      if (e.key === "ms-owner-lock") window.location.reload();
     };
+    window.addEventListener("storage", lock);
     window.addEventListener("online", onOnline);
-    window.addEventListener("focus", onFocus);
     return () => {
       window.clearTimeout(timer);
+      window.clearInterval(poll);
+      window.removeEventListener("storage", lock);
       window.removeEventListener("online", onOnline);
-      window.removeEventListener("focus", onFocus);
     };
-  }, [refresh, syncNow]);
+  }, [companyReady, refresh, syncNow]);
 
   useEffect(() => {
     if (!open) return;
@@ -120,75 +146,90 @@ export function SyncCentreDrawer({ open, onClose }: { open: boolean; onClose: ()
   if (!open) return null;
 
   const pendingCount = entries.filter((e) => e.state === "pending").length;
-  const conflictCount = entries.filter((e) => e.state === "conflict" || e.state === "rejected").length;
+  const conflictCount = entries.filter(
+    (e) => e.state === "conflict" || e.state === "rejected",
+  ).length;
   const appliedCount = entries.filter((e) => e.state === "applied").length;
 
   return (
-    <div className="fixed inset-0 z-[80] flex justify-end bg-[#14263D]/35" onClick={onClose}>
+    <div
+      className="animate-ds-fade fixed inset-0 z-[80] flex justify-end bg-[#0F172A]/40 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
       <section
         role="dialog"
         aria-modal="true"
         aria-label="Sync Centre"
-        className="flex h-full w-full max-w-md flex-col bg-white p-6 shadow-xl overflow-y-auto"
+        className="animate-ds-drawer flex h-full w-full max-w-md flex-col rounded-l-[28px] border-l border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-popover)] overflow-y-auto"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#E1E7EF] pb-3">
-          <h2 className="text-base font-semibold text-[#172B40]">Sync Centre</h2>
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+          <div>
+            <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#0F172A]">Sync Centre</h2>
+            <p className="text-[13px] font-medium text-[#64748B]">
+              Encrypted device vault & replay queue
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sync centre"
-            className="rounded-[6px] p-2 hover:bg-slate-100"
+            className="flex h-10 w-10 items-center justify-center rounded-[12px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="mt-4 space-y-4 flex-1">
-          <div className="rounded-[6px] border border-[#E1E7EF] bg-[#F5F7FA] p-3 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-[#172B40]">
-                {online ? "Connected" : "Offline"}
-              </span>
+        <div className="mt-5 flex-1 space-y-4">
+          <div className="rounded-[16px] border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-[14px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-[#0F172A]">{online ? "Connected" : "Offline"}</span>
               {vault ? (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#11664D]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[12px] font-bold text-[#11664D]">
+                  <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
                   Ready offline · rev {vault.baseRev}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#A15C05]">
-                  <WifiOff className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-[12px] font-bold text-[#92400E]">
+                  <WifiOff className="h-3.5 w-3.5" strokeWidth={1.75} />
                   Not enrolled
                 </span>
               )}
             </div>
-            {statusNote ? <p className="mt-2 text-xs text-[#526579]">{statusNote}</p> : null}
+            {statusNote ? (
+              <p className="mt-2.5 text-[13px] font-medium text-[#64748B]">{statusNote}</p>
+            ) : null}
           </div>
 
           {!vault ? (
-            <form onSubmit={handleEnroll} className="space-y-3 rounded-[6px] border border-[#E1E7EF] p-4">
-              <h3 className="text-sm font-semibold text-[#172B40]">
-                Enable offline entry on this device
-              </h3>
-              <p className="text-xs text-[#526579]">
-                Downloads a scoped baseline snapshot and wraps an AES-GCM vault in IndexedDB. Never
-                enable on shared devices.
-              </p>
-              <label className="block text-xs font-medium text-[#172B40]">
+            <form
+              onSubmit={handleEnroll}
+              className="space-y-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)]"
+            >
+              <div>
+                <h3 className="text-[16px] font-bold tracking-[-0.02em] text-[#0F172A]">
+                  Enable offline entry on this device
+                </h3>
+                <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#64748B]">
+                  Downloads a scoped baseline snapshot and wraps an AES-GCM vault in IndexedDB.
+                  Never enable on shared devices.
+                </p>
+              </div>
+              <label className="block text-[13px] font-bold text-[#0F172A]">
                 Device label
                 <input
                   required
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-sm"
+                  className="mt-1.5 h-11 w-full rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-[14px] font-medium text-[#1E293B] focus:border-[#0057A8] focus:outline-none focus:ring-4 focus:ring-[#0057A8]/12"
                 />
               </label>
-              <label className="flex items-start gap-2 text-xs text-[#526579]">
+              <label className="flex items-start gap-2.5 text-[13px] font-medium text-[#64748B] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={consent}
                   onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5"
+                  className="mt-1 h-4 w-4 rounded"
                 />
                 <span>
                   I understand this trusted browser stores encrypted pending work until synced.
@@ -197,25 +238,31 @@ export function SyncCentreDrawer({ open, onClose }: { open: boolean; onClose: ()
               <button
                 type="submit"
                 disabled={busy || !online || !consent}
-                className="h-10 w-full rounded-[6px] bg-[#0859B6] px-4 text-sm font-medium text-white disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-[12px] bg-[#0057A8] px-4 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] disabled:opacity-50 cursor-pointer"
               >
                 {busy ? "Enrolling..." : "Enable offline entry"}
               </button>
             </form>
           ) : (
             <>
-              <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="rounded-[6px] border border-[#E1E7EF] p-2.5">
-                  <p className="font-semibold text-[#172B40] tabular-nums">{pendingCount}</p>
-                  <p className="text-[#526579]">Pending</p>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 shadow-[var(--shadow-card)]">
+                  <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#0F172A] tabular-nums">
+                    {pendingCount}
+                  </p>
+                  <p className="text-[12px] font-bold text-[#64748B]">Pending</p>
                 </div>
-                <div className="rounded-[6px] border border-[#E1E7EF] p-2.5">
-                  <p className="font-semibold text-[#A12222] tabular-nums">{conflictCount}</p>
-                  <p className="text-[#526579]">Needs review</p>
+                <div className="rounded-[16px] border border-[#FECACA] bg-[#FEF2F2] p-3.5">
+                  <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#D32F2F] tabular-nums">
+                    {conflictCount}
+                  </p>
+                  <p className="text-[12px] font-bold text-[#B71C1C]">Needs review</p>
                 </div>
-                <div className="rounded-[6px] border border-[#E1E7EF] p-2.5">
-                  <p className="font-semibold text-[#11664D] tabular-nums">{appliedCount}</p>
-                  <p className="text-[#526579]">Confirmed</p>
+                <div className="rounded-[16px] border border-[#A7F3D0] bg-[#ECFDF5] p-3.5">
+                  <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#11664D] tabular-nums">
+                    {appliedCount}
+                  </p>
+                  <p className="text-[12px] font-bold text-[#11664D]">Confirmed</p>
                 </div>
               </div>
 
@@ -223,44 +270,49 @@ export function SyncCentreDrawer({ open, onClose }: { open: boolean; onClose: ()
                 type="button"
                 onClick={() => void syncNow()}
                 disabled={busy || !online}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[6px] bg-[#0859B6] px-4 text-sm font-medium text-white disabled:opacity-50"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0057A8] px-4 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] disabled:opacity-50 cursor-pointer"
               >
-                <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />
+                <RefreshCw
+                  className={`h-4 w-4 ${busy ? "animate-spin" : ""}`}
+                  strokeWidth={1.75}
+                />
                 {busy ? "Synchronizing..." : "Sync now"}
               </button>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {entries.length === 0 ? (
-                  <p className="rounded-[6px] border border-dashed border-[#E1E7EF] p-4 text-center text-xs text-[#526579]">
+                  <p className="rounded-[16px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center text-[13px] font-medium text-[#64748B]">
                     No queued commands on this device.
                   </p>
                 ) : (
                   entries.map((entry) => (
                     <div
                       key={entry.id}
-                      className="rounded-[6px] border border-[#E1E7EF] p-3 text-xs"
+                      className="rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-[13px] shadow-[var(--shadow-card)]"
                     >
-                      <div className="flex items-center justify-between font-medium text-[#172B40]">
-                        <span>
+                      <div className="flex items-center justify-between gap-2 font-bold text-[#0F172A]">
+                        <span className="truncate font-mono text-[12px]">
                           TEMP-{entry.id.slice(0, 6).toUpperCase()} · {entry.type}
                         </span>
                         <span
-                          className={
+                          className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${
                             entry.state === "applied"
-                              ? "text-[#11664D]"
+                              ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#11664D]"
                               : entry.state === "pending"
-                                ? "text-[#A15C05]"
-                                : "text-[#A12222]"
-                          }
+                                ? "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
+                                : "border-[#FECACA] bg-[#FEF2F2] text-[#B71C1C]"
+                          }`}
                         >
                           {entry.state}
                         </span>
                       </div>
                       {entry.officialNumber ? (
-                        <p className="mt-1 text-[#11664D]">Confirmed: {entry.officialNumber}</p>
+                        <p className="mt-1.5 font-semibold text-[#11664D]">
+                          Confirmed: {entry.officialNumber}
+                        </p>
                       ) : null}
                       {entry.replyMessage ? (
-                        <p className="mt-1 text-[#A12222]">
+                        <p className="mt-1.5 font-medium text-[#B71C1C]">
                           {entry.replyCode}: {entry.replyMessage}
                         </p>
                       ) : null}
@@ -272,13 +324,14 @@ export function SyncCentreDrawer({ open, onClose }: { open: boolean; onClose: ()
           )}
         </div>
 
-        <div className="border-t border-[#E1E7EF] pt-3">
+        <div className="mt-5 border-t border-[#E2E8F0] pt-4">
           <Link
             href="/app/a06-quick"
             onClick={onClose}
-            className="text-sm font-medium text-[#0859B6] hover:underline"
+            className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0057A8] hover:text-[#005097]"
           >
             Open Quick Entry (A06)
+            <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
           </Link>
         </div>
       </section>

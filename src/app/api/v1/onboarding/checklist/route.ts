@@ -13,23 +13,26 @@ export async function GET(req: NextRequest) {
 
   try {
     const result = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-      const [settings, whCount, itemCount, partyCount, openingCount, txCount, taxRes] = await Promise.all([
-        client.query<{ checklist: Record<string, unknown>; version: string }>(
-          "SELECT checklist, version::text FROM inv.company_settings WHERE company_id = $1",
-          [auth.session.companyId],
-        ),
-        client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.warehouse WHERE company_id = $1 AND archived_at IS NULL", [auth.session.companyId]),
-        client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.item WHERE company_id = $1 AND archived_at IS NULL", [auth.session.companyId]),
-        client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.party WHERE company_id = $1 AND archived_at IS NULL", [auth.session.companyId]),
-        client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.document WHERE company_id = $1 AND kind = 'opening' AND state = 'posted'", [auth.session.companyId]),
-        client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.movement WHERE company_id = $1", [auth.session.companyId]),
-        client.query<{ tax_status: string; gstin: string | null }>("SELECT tax_status, gstin FROM inv.company_settings WHERE company_id = $1", [auth.session.companyId]),
-      ]);
+      const settings = await client.query<{ checklist: Record<string, unknown>; version: string }>(
+        "SELECT checklist, version::text FROM inv.company_settings WHERE company_id = $1",
+        [auth.session.companyId],
+      );
+      const whCount = await client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.warehouse WHERE company_id = $1 AND archived_at IS NULL", [auth.session.companyId]);
+      const itemCount = await client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.item WHERE company_id = $1 AND archived_at IS NULL", [auth.session.companyId]);
+      const importResult = await client.query<{ done: boolean }>(
+        "SELECT EXISTS (SELECT 1 FROM inv.import_batch WHERE company_id = $1 AND state = 'committed') AS done",
+        [auth.session.companyId],
+      );
+      const partyCount = await client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.party WHERE company_id = $1 AND archived_at IS NULL", [auth.session.companyId]);
+      const openingCount = await client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.document WHERE company_id = $1 AND kind = 'opening' AND state = 'posted'", [auth.session.companyId]);
+      const txCount = await client.query<{ c: string }>("SELECT count(*)::text AS c FROM inv.movement WHERE company_id = $1", [auth.session.companyId]);
+      const taxRes = await client.query<{ tax_status: string; gstin: string | null }>("SELECT tax_status, gstin FROM inv.company_settings WHERE company_id = $1", [auth.session.companyId]);
 
       const skipped = (settings.rows[0]?.checklist?.skipped as string[] | undefined) ?? [];
       const tasks = [
         { key: "warehouse", label: "Confirm primary warehouse & locations", done: Number(whCount.rows[0]?.c ?? 0) > 0, href: "/app/m07-locations", required: true },
-        { key: "items", label: "Add your first item or import CSV", done: Number(itemCount.rows[0]?.c ?? 0) > 0, href: "/app/m01-item", required: true },
+        { key: "items", label: "Add your first item", done: Number(itemCount.rows[0]?.c ?? 0) > 0, href: "/app/m01-item", required: true },
+        { key: "import", label: "Import a spreadsheet", done: importResult.rows[0]?.done ?? false, href: "/app/m11-import", required: false },
         { key: "parties", label: "Add a supplier or customer contact", done: Number(partyCount.rows[0]?.c ?? 0) > 0, href: "/app/m08-parties", required: false },
         { key: "opening", label: "Post opening balances (or record first receipt)", done: Number(openingCount.rows[0]?.c ?? 0) > 0 || Number(txCount.rows[0]?.c ?? 0) > 0, href: "/app/m12-opening", required: false },
         { key: "tax", label: "Review tax & document numbering", done: taxRes.rows[0]?.tax_status === "unregistered" || Boolean(taxRes.rows[0]?.gstin), href: "/app/c03-tax", required: false },
@@ -44,7 +47,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-const optionalTask = z.enum(["parties", "opening", "tax"]);
+const optionalTask = z.enum(["import", "parties", "opening", "tax"]);
 const patchSchema = z.union([
   z.strictObject({ version: bigintStringSchema, skipTask: optionalTask }),
   z.strictObject({ version: bigintStringSchema, unskipTask: optionalTask }),

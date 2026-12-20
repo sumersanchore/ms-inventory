@@ -1,11 +1,19 @@
-import { buildVaultId, generateNonExtractableVaultKey, openOutbox } from "./outbox-exports";
-import { SyncTransportError, type OutboxCommand, type OutboxReply, type OutboxRow, type SyncDrainResult } from "./types";
+import { persistBaseline, unlock } from "./baseline";
+import { buildVaultId, openOutbox } from "./outbox-exports";
+import {
+  SyncTransportError,
+  type OutboxCommand,
+  type OutboxReply,
+  type OutboxRow,
+  type SyncDrainResult,
+} from "./types";
 
 const META_DB = "ms_inventory_vault_registry.v1";
 const META_STORE = "vaults";
 
 export interface EnrolledVaultRecord {
-  id: "active";
+  id: string;
+  expires: number;
   vaultId: string;
   companyId: string;
   actorId: string;
@@ -43,19 +51,56 @@ function openVaultRegistryDb(): Promise<IDBDatabase> {
   });
 }
 
+let active: EnrolledVaultRecord | null = null;
+let pendingVaultLookup: Promise<EnrolledVaultRecord | null> | null = null;
+export function lockVault() {
+  active = null;
+  pendingVaultLookup = null;
+}
 export async function getActiveVault(): Promise<EnrolledVaultRecord | null> {
   if (typeof indexedDB === "undefined") return null;
-  const db = await openVaultRegistryDb();
-  try {
-    return await new Promise<EnrolledVaultRecord | null>((resolve, reject) => {
-      const tx = db.transaction(META_STORE, "readonly");
-      const req = tx.objectStore(META_STORE).get("active");
-      req.onsuccess = () => resolve((req.result as EnrolledVaultRecord | undefined) ?? null);
-      req.onerror = () => reject(req.error);
-    });
-  } finally {
-    db.close();
-  }
+  if (active && active.expires <= Date.now()) lockVault();
+  if (active && !navigator.onLine) return active;
+  if (!navigator.onLine) return null;
+  if (pendingVaultLookup) return pendingVaultLookup;
+
+  pendingVaultLookup = (async () => {
+    try {
+      const session = await fetch("/api/v1/auth/session", { cache: "no-store" });
+      if (!session.ok) {
+        lockVault();
+        return null;
+      }
+      const { user } = (await session.json()) as {
+        user?: { companyId?: string | null; principalId?: string; accessEpoch?: string | null };
+      };
+      if (!user?.companyId || !user.principalId || !user.accessEpoch) {
+        lockVault();
+        return null;
+      }
+      const ref = [user.companyId, user.principalId, user.accessEpoch].join("/");
+      if (active?.id === ref) return active;
+      active = null;
+      const db = await openVaultRegistryDb();
+      try {
+        const record = await new Promise<EnrolledVaultRecord | null>((resolve, reject) => {
+          const tx = db.transaction(META_STORE, "readonly");
+          const req = tx.objectStore(META_STORE).get(ref);
+          req.onsuccess = () => resolve((req.result as EnrolledVaultRecord | undefined) ?? null);
+          req.onerror = () => reject(req.error);
+        });
+        if (!record) return null;
+        active = { ...record, ...(await unlock(record.deviceId, record.generation, record.vaultId)) };
+        return active;
+      } finally {
+        db.close();
+      }
+    } finally {
+      pendingVaultLookup = null;
+    }
+  })();
+
+  return pendingVaultLookup;
 }
 
 async function saveActiveVault(record: EnrolledVaultRecord): Promise<void> {
@@ -63,7 +108,7 @@ async function saveActiveVault(record: EnrolledVaultRecord): Promise<void> {
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(META_STORE, "readwrite", { durability: "strict" });
-      tx.objectStore(META_STORE).put(record);
+      tx.objectStore(META_STORE).put({ ...record, key: undefined });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error("Failed to save vault record"));
     });
@@ -72,21 +117,9 @@ async function saveActiveVault(record: EnrolledVaultRecord): Promise<void> {
   }
 }
 
-export async function clearActiveVault(): Promise<void> {
-  if (typeof indexedDB === "undefined") return;
-  const db = await openVaultRegistryDb();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(META_STORE, "readwrite", { durability: "strict" });
-      tx.objectStore(META_STORE).delete("active");
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } finally {
-    db.close();
-  }
+export async function clearActiveVault() {
+  lockVault();
 }
-
 export async function enrollDeviceVault(label: string): Promise<EnrolledVaultRecord> {
   const sessionRes = await fetch("/api/v1/auth/session");
   if (!sessionRes.ok) throw new Error("Sign in before enrolling this device.");
@@ -123,16 +156,11 @@ export async function enrollDeviceVault(label: string): Promise<EnrolledVaultRec
     generation?: string;
     baseRev?: string;
     partCount?: number;
+    manifest?: { parts: { index: number; digest: string; count: number }[] };
     message?: string;
   };
   if (!snapRes.ok || !snapJson.snapshotId || !snapJson.generation) {
     throw new Error(snapJson.message ?? "Failed to create baseline snapshot.");
-  }
-
-  // Verify snapshot part 1 read-back before marking device offline-ready
-  const partRes = await fetch(`/api/v1/sync/snapshots/${snapJson.snapshotId}/parts/1`);
-  if (!partRes.ok) {
-    throw new Error("Failed to download initial baseline snapshot part.");
   }
 
   const vaultId = await buildVaultId({
@@ -143,9 +171,13 @@ export async function enrollDeviceVault(label: string): Promise<EnrolledVaultRec
     epoch: enrollJson.device.epoch,
   });
 
-  const key = await generateNonExtractableVaultKey();
+  const { key, expires } = await unlock(enrollJson.device.id, snapJson.generation, vaultId);
+  if (!snapJson.manifest || snapJson.partCount !== snapJson.manifest.parts.length)
+    throw new Error("Invalid manifest");
+  await persistBaseline(vaultId, key, snapJson.snapshotId, snapJson.manifest.parts);
   const record: EnrolledVaultRecord = {
-    id: "active",
+    id: [user.companyId, user.principalId, enrollJson.device.epoch].join("/"),
+    expires,
     vaultId,
     companyId: user.companyId,
     actorId: user.principalId,
@@ -158,6 +190,7 @@ export async function enrollDeviceVault(label: string): Promise<EnrolledVaultRec
     key,
   };
   await saveActiveVault(record);
+  active = record;
   // Warm IndexedDB object stores immediately
   const store = await openOutbox(vaultId, key);
   store.close();
@@ -177,8 +210,10 @@ export async function enqueueOfflineCommand(cmd: OutboxCommand): Promise<string>
   }
 }
 
-export async function listVaultEntries(): Promise<DecryptedOutboxEntry[]> {
-  const vault = await getActiveVault();
+export async function listVaultEntries(
+  knownVault?: EnrolledVaultRecord | null,
+): Promise<DecryptedOutboxEntry[]> {
+  const vault = knownVault !== undefined ? knownVault : await getActiveVault();
   if (!vault) return [];
   const store = await openOutbox(vault.vaultId, vault.key);
   try {
@@ -224,13 +259,16 @@ export async function drainActiveVault(): Promise<SyncDrainResult | "no_vault"> 
               type: cmd.type,
               dependsOn: cmd.dependsOn,
               ...(cmd.capturedAt ? { capturedAt: cmd.capturedAt } : {}),
-              data: cmd.data,
+              data: Object.fromEntries(
+                Object.entries(cmd.data).filter(([k]) => k !== "correctionId"),
+              ),
             },
           ],
         }),
       });
 
       if (response.status === 401 || response.status === 403 || response.status === 426) {
+        lockVault();
         throw new SyncTransportError(`Paused (${response.status})`, { pause: true });
       }
       if (response.status === 408 || response.status === 429 || response.status >= 500) {
@@ -246,14 +284,14 @@ export async function drainActiveVault(): Promise<SyncDrainResult | "no_vault"> 
         code?: string;
       };
       const first = json.results?.[0];
-      if (!first) {
-        return {
-          id: cmd.id,
-          status: "rejected",
-          code: json.code ?? "INVALID_RESPONSE",
-          message: json.message ?? "Unexpected server sync response",
-        };
+      if (
+        first &&
+        ["DEVICE_DENIED", "GENERATION_MISMATCH", "EPOCH_MISMATCH"].includes(first.code ?? "")
+      ) {
+        lockVault();
+        throw new SyncTransportError("Device locked", { pause: true });
       }
+      if (!first) throw new SyncTransportError("No receipt");
       return first;
     });
   } finally {

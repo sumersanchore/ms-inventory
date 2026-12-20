@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerCompany, runInTenantTx } from "@/server/auth";
-import {handleApiError} from "@/server/api"
+import { handleApiError } from "@/server/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,4 +25,4 @@ export async function GET(req: NextRequest) {
     return handleApiError(err);
   }
 }
-export { parties as POST } from "@/server/catalog/masters"
+export { parties as POST } from "@/server/catalog/masters";

@@ -4,8 +4,8 @@ const npm = process.env.npm_execpath;
 if (!npm) throw new Error("Run npm run verify from the project root.");
 
 for (const args of [
-  ["run", "lint"], ["run", "typecheck"], ["test"],
-  ["run", "test:db"], ["run", "build"], ["run", "test:e2e"],
+  ["run", "check:kit"], ["run", "lint"], ["run", "typecheck"], ["test"],
+  ["run", "test:db"], ["run", "test:outbox"], ["run", "build"], ["run", "test:e2e"],
 ]) {
   const result = spawnSync(process.execPath, [npm, ...args], { stdio: "inherit" });
   if (result.error) throw result.error;

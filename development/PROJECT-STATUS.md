@@ -1,5 +1,7 @@
 # MS Inventory delivery status
 
+The [current state audit](CURRENT-STATE-AUDIT.md) maps the active root architecture, and the [screen audit](SCREEN-AUDIT.md) checks source presence for all 78 v2.0 URLs. Phase 01 remains the current phase.
+
 **20 December 2026.** The active checkout uses the root npm package and a standalone Next.js server. Public pages, owner routes, REST handlers, the staff entry and the offline fallback share port 3000. Current local evidence is in the [Phase 01 handoff](handoffs/phase-01.md). The [earlier Phase 00 handoff](handoffs/phase-00.md) records the historical build independently.
 
 ## Phase ledger
@@ -7,7 +9,7 @@
 | Phase | Screens owned | Status | Evidence or dependency |
 |---|---|---|---|
 | 00 | 0 | Implemented | Root runtime verified locally. Docker and sign-off pending |
-| 01 | 6 | In Progress | Local owner identity, setup and device API work. Live delivery and verified offline vault remain open |
+| 01 | 6 | In Progress | Local identity, setup, device API and encrypted A06 replay exercised. Live delivery and cold vault recovery remain open |
 | 02 | 12 | In Progress | Additive masters/migration schema 005 and stable screen register |
 | 03 | 10 | In Progress | Additive inventory/count/recall/export schema 006 |
 | 04 | 6 | In Progress | Additive trade/inspection schema 007 |

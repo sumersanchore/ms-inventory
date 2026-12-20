@@ -31,19 +31,19 @@ export default function AutomationPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="C02" title="Automation rules" subtitle="Automation generates reminders and draft POs only — unattended stock posting is strictly disallowed." offlineMode="Online" />
-      <form onSubmit={save} className="grid gap-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-3">
-        <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Auto-draft PO on shortage" className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]"><option value="draft_po">Draft PO on reorder</option><option value="low_stock">Low stock reminder</option><option value="overdue_tool">Overdue tool reminder</option></select>
-        <button type="submit" className="h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Enable rule</button>
+      <form onSubmit={save} className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-3">
+        <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Auto-draft PO on shortage" className="ds-control text-[14px]" />
+        <select value={kind} onChange={(e) => setKind(e.target.value)} className="ds-control text-[14px]"><option value="draft_po">Draft PO on reorder</option><option value="low_stock">Low stock reminder</option><option value="overdue_tool">Overdue tool reminder</option></select>
+        <button type="submit" className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Enable rule</button>
       </form>
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2.5">Automation</th><th className="px-4 py-2.5">Trigger</th><th className="px-4 py-2.5">Safety Mode</th></tr></thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
-            {rules.length === 0 ? <tr><td colSpan={3} className="px-4 py-6 text-center text-[#526579]">No automation rules enabled yet.</td></tr> : rules.map((r) => (
-              <tr key={r.id}><td className="px-4 py-2.5 font-medium">{r.name}</td><td className="px-4 py-2.5">{r.kind}</td><td className="px-4 py-2.5"><StatusPill tone="success">Draft / Reminder only</StatusPill></td></tr>
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">Automation</th><th className="px-5 py-3.5">Trigger</th><th className="px-5 py-3.5">Safety Mode</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {rules.length === 0 ? <tr><td colSpan={3} className="px-5 py-10 text-center font-medium text-[#64748B]">No automation rules enabled yet.</td></tr> : rules.map((r) => (
+              <tr key={r.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3.5 font-medium">{r.name}</td><td className="px-5 py-3.5">{r.kind}</td><td className="px-5 py-3.5"><StatusPill tone="success">Draft / Reminder only</StatusPill></td></tr>
             ))}
           </tbody>
         </table>

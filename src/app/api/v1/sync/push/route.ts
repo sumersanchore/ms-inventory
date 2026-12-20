@@ -16,12 +16,20 @@ export async function POST(req: NextRequest) {
   for (const cmd of parsed.data.commands) {
     try {
       const r = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-        return executeCommandInTx(client, auth.session.companyId, auth.session.principalId, parsed.data.deviceId, cmd, parsed.data.generation);
+        return executeCommandInTx(
+          client,
+          auth.session.companyId,
+          auth.session.principalId,
+          parsed.data.deviceId,
+          cmd,
+          parsed.data.generation,
+        );
       });
       results.push(r);
     } catch (err) {
       const res = handleApiError(err);
-      if(res.status>=500)return res; const body = (await res.json()) as { code?: string; message?: string };
+      if (res.status >= 500) return res;
+      const body = (await res.json()) as { code?: string; message?: string };
       results.push({
         id: cmd.id,
         status: "rejected",

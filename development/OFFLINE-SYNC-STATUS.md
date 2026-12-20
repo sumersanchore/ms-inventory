@@ -1,6 +1,6 @@
 # Offline and synchronization
 
-The standalone npm build includes the static offline shell and allowlisted service worker. The server supports explicit device enrollment, scoped leases, revocation, generation checks and replay receipts. Browser transactions require connectivity while approved unlock and verified baseline provisioning are pending. Legacy plaintext data is no longer read or replayed by the app and was left on the original browser.
+The standalone npm build includes the static offline shell and allowlisted service worker. The server supports explicit device enrollment, scoped leases, revocation, generation checks and replay receipts. Chromium verified snapshot enrollment, encrypted local A06 capture and reconnect replay. Cold authenticated launch, approved unlock policy and complete snapshot coverage need further review. Legacy plaintext data is no longer read or replayed by the app and was left on the original browser.
 
 
 ## Phase 00 evidence - 20 December 2026

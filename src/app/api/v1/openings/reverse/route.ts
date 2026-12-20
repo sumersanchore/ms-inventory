@@ -1,1 +1,1 @@
-export {reverse as POST} from "@/server/catalog/opening"
+export { reverse as POST } from "@/server/catalog/opening";

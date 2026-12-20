@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/plus-jakarta-sans";
 import type { ReactNode } from "react";
 import { AppProviders } from "@/client/providers";
 import { ServiceWorkerRegister } from "@/client/sw-register";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#14263D",
+  themeColor: "#0057A8",
   width: "device-width",
   initialScale: 1,
 };
@@ -24,7 +24,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#F5F7FA] text-[#172B40] font-sans">
+      <body className="min-h-screen bg-[#F1F5F9] text-[#1E293B] font-sans antialiased">
         <AppProviders>
           <ToastProvider>
             <ServiceWorkerRegister />

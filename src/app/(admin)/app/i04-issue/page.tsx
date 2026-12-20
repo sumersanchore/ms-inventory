@@ -57,7 +57,7 @@ export default function InternalIssuePage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader screenId="I04" title="Internal issue & return" subtitle="Distinguish permanent consumption from returnable employee custody." offlineMode="Queue" />
       <div className="grid grid-cols-3 gap-2">
         {[
@@ -65,44 +65,44 @@ export default function InternalIssuePage() {
           { k: "custody", label: "Issue to Employee" },
           { k: "return_custody", label: "Return from Employee" },
         ].map((m) => (
-          <button key={m.k} type="button" onClick={() => setMode(m.k as typeof mode)} className={`h-10 rounded-[6px] border text-[13px] font-medium ${mode === m.k ? "border-[#0859B6] bg-[#EBF3FC] text-[#0859B6]" : "border-[#E1E7EF] bg-white"}`}>
+          <button key={m.k} type="button" onClick={() => setMode(m.k as typeof mode)} className={`h-10 rounded-[12px] border text-[13px] font-medium ${mode === m.k ? "border-[#0057A8] bg-[#EFF6FF] text-[#0057A8]" : "border-[#E2E8F0] bg-white"}`}>
             {m.label}
           </button>
         ))}
       </div>
-      <form onSubmit={submit} className="space-y-4 rounded-[6px] border border-[#E1E7EF] bg-white p-5">
+      <form onSubmit={submit} className="space-y-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)]">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-[13px] font-medium">Item *</label>
-            <select required value={itemId} onChange={(e) => setItemId(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">
+            <label className="block text-[13px] font-bold text-[#0F172A]">Item *</label>
+            <select required value={itemId} onChange={(e) => setItemId(e.target.value)} className="mt-1 ds-control w-full text-[14px]">
               {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.sku})</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-[13px] font-medium">{mode === "return_custody" ? "Return to location *" : "From location *"}</label>
-            <select required value={locationId} onChange={(e) => setLocationId(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">
+            <label className="block text-[13px] font-bold text-[#0F172A]">{mode === "return_custody" ? "Return to location *" : "From location *"}</label>
+            <select required value={locationId} onChange={(e) => setLocationId(e.target.value)} className="mt-1 ds-control w-full text-[14px]">
               {locations.map((l) => <option key={l.id} value={l.id}>{l.name ?? l.code}</option>)}
             </select>
           </div>
           {mode !== "consume" && (
             <div>
-              <label className="block text-[13px] font-medium">Employee *</label>
-              <select required value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">
+              <label className="block text-[13px] font-bold text-[#0F172A]">Employee *</label>
+              <select required value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} className="mt-1 ds-control w-full text-[14px]">
                 {employees.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.code})</option>)}
               </select>
             </div>
           )}
           <div>
-            <label className="block text-[13px] font-medium">Quantity *</label>
-            <input required type="number" step="0.000001" min="0.000001" value={qty} onChange={(e) => setQty(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px] tabular-nums" />
+            <label className="block text-[13px] font-bold text-[#0F172A]">Quantity *</label>
+            <input required type="number" step="0.000001" min="0.000001" value={qty} onChange={(e) => setQty(e.target.value)} className="mt-1 ds-control w-full text-[14px] tabular-nums" />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-[13px] font-medium">Reason *</label>
-            <input required value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
+            <label className="block text-[13px] font-bold text-[#0F172A]">Reason *</label>
+            <input required value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 ds-control w-full text-[14px]" />
           </div>
         </div>
         <div className="flex justify-end">
-          <button type="submit" disabled={busy || !itemId} className="h-10 rounded-[6px] bg-[#0859B6] px-5 text-[13px] font-medium text-white">
+          <button type="submit" disabled={busy || !itemId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">
             {busy ? "Posting..." : "Review & post movement"}
           </button>
         </div>

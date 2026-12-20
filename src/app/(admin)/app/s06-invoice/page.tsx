@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
-import { PageHeader, StatusPill, formatInr } from "@/components/primitives";
+import { PageHeader, SegmentedFilter, StatusPill, formatInr } from "@/components/primitives";
 import { useToast } from "@/components/toast-provider";
 
 interface Opt { id: string; name?: string; customer?: boolean }
@@ -53,35 +53,40 @@ export default function InvoiceSellNowPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="S06" title="Sales invoice & Sell Now" subtitle="Sell Now writes dispatch and tax invoice in one transaction. Invoice-only creates AR with zero stock legs." offlineMode="Online" />
-      <div className="flex gap-2">
-        <button type="button" onClick={() => setMode("sell_now")} className={`h-9 rounded-[6px] border px-4 text-[13px] font-medium ${mode === "sell_now" ? "border-[#0859B6] bg-[#EBF3FC] text-[#0859B6]" : "border-[#E1E7EF] bg-white"}`}>Sell Now (Atomic Dispatch + Invoice)</button>
-        <button type="button" onClick={() => setMode("invoice_only")} className={`h-9 rounded-[6px] border px-4 text-[13px] font-medium ${mode === "invoice_only" ? "border-[#0859B6] bg-[#EBF3FC] text-[#0859B6]" : "border-[#E1E7EF] bg-white"}`}>Invoice Only (No Stock Leg)</button>
-      </div>
-      <form onSubmit={submit} className="grid gap-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-2 lg:grid-cols-6">
-        <select required value={partyId} onChange={(e) => setPartyId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+      <SegmentedFilter
+        ariaLabel="Invoice mode"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "sell_now", label: "Sell Now (Atomic Dispatch + Invoice)" },
+          { value: "invoice_only", label: "Invoice Only (No Stock Leg)" },
+        ]}
+      />
+      <form onSubmit={submit} className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-2 xl:grid-cols-3">
+        <select required value={partyId} onChange={(e) => setPartyId(e.target.value)} className="ds-control text-[14px]">{customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         {mode === "sell_now" ? (
           <>
-            <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-            <select required value={itemId} onChange={(e) => setItemId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
-            <input required type="number" step="0.01" min="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Qty" className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-            <input required type="number" step="0.01" min="0" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="Rate (₹)" className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
+            <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="ds-control text-[14px]">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
+            <select required value={itemId} onChange={(e) => setItemId(e.target.value)} className="ds-control text-[14px]">{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
+            <input required type="number" step="0.01" min="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Qty" className="ds-control text-[14px]" />
+            <input required type="number" step="0.01" min="0" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="Rate (₹)" className="ds-control text-[14px]" />
           </>
         ) : (
-          <input required type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Taxable amount (₹)" className="sm:col-span-2 h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
+          <input required type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Taxable amount (₹)" className="sm:col-span-2 ds-control text-[14px]" />
         )}
-        <select value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">
+        <select value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="ds-control text-[14px]">
           {["0", "5", "12", "18", "28"].map((t) => <option key={t} value={t}>GST {t}%</option>)}
         </select>
-        <button type="submit" disabled={!partyId} className="h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Post invoice</button>
+        <button type="submit" disabled={!partyId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Post invoice</button>
       </form>
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2.5">Invoice</th><th className="px-4 py-2.5">Customer</th><th className="px-4 py-2.5">Date</th><th className="px-4 py-2.5 text-right">Total</th><th className="px-4 py-2.5">Mode</th></tr></thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
-            {docs.length === 0 ? <tr><td colSpan={5} className="px-4 py-6 text-center text-[#526579]">No sales invoices yet.</td></tr> : docs.map((d) => (
-              <tr key={d.id}><td className="px-4 py-2.5 font-mono text-[12px] font-medium">{d.number}</td><td className="px-4 py-2.5">{d.party_name}</td><td className="px-4 py-2.5">{d.business_date}</td><td className="px-4 py-2.5 text-right tabular-nums font-medium">{formatInr(d.snapshot?.total)}</td><td className="px-4 py-2.5"><StatusPill tone="success">{d.kind}</StatusPill></td></tr>
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">Invoice</th><th className="px-5 py-3.5">Customer</th><th className="px-5 py-3.5">Date</th><th className="px-5 py-3.5 text-right">Total</th><th className="px-5 py-3.5">Mode</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {docs.length === 0 ? <tr><td colSpan={5} className="px-5 py-10 text-center font-medium text-[#64748B]">No sales invoices yet.</td></tr> : docs.map((d) => (
+              <tr key={d.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3.5 font-mono text-[12px] font-medium">{d.number}</td><td className="px-5 py-3.5">{d.party_name}</td><td className="px-5 py-3.5">{d.business_date}</td><td className="px-5 py-3.5 text-right tabular-nums font-medium">{formatInr(d.snapshot?.total)}</td><td className="px-5 py-3.5"><StatusPill tone="success">{d.kind}</StatusPill></td></tr>
             ))}
           </tbody>
         </table>

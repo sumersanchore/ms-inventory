@@ -62,4 +62,4 @@ Backups require PostgreSQL client tools at least as new as the server, a dedicat
 
 Build the single application image with `docker build -t ms-inventory:local .`. [Compose](ops/compose.yaml) optionally runs PostgreSQL with a separate persistent volume. See the [release notes](ops/release.md) for migration mode, runtime secrets, probes and rollback.
 
-The [delivery status](development/PROJECT-STATUS.md) records which screens and release controls are verified. The offline fallback is available. Posting from the browser requires connectivity while verified baseline and vault unlock integration are pending. Staff sign-in remains gated on isolated MFA.
+The [delivery status](development/PROJECT-STATUS.md) records which screens and release controls are verified. The offline fallback is available. The local fixture verifies enrolled A06 capture and reconnect replay. Full offline coverage and cold vault recovery remain open. Staff sign-in remains gated on isolated MFA.

@@ -15,34 +15,32 @@ export async function GET(req: NextRequest) {
 
   try {
     const results = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-      const [items, parties, docs] = await Promise.all([
-        client.query<{ id: string; sku: string; name: string; kind: string }>(
-          `SELECT i.id, i.sku, i.name, i.kind
-           FROM inv.item i
-           LEFT JOIN inv.barcode b ON b.company_id = i.company_id AND b.item_id = i.id
-           WHERE i.company_id = $1 AND i.archived_at IS NULL
-             AND (i.sku ILIKE $2 OR i.name ILIKE $2 OR b.code ILIKE $2)
-           GROUP BY i.id
-           ORDER BY i.name ASC LIMIT 8`,
-          [auth.session.companyId, pattern],
-        ),
-        client.query<{ id: string; name: string; customer: boolean; supplier: boolean; gstin: string | null }>(
-          `SELECT id, name, customer, supplier, gstin
-           FROM inv.party
-           WHERE company_id = $1 AND archived_at IS NULL
-             AND (name ILIKE $2 OR coalesce(gstin,'') ILIKE $2 OR coalesce(code,'') ILIKE $2)
-           ORDER BY name ASC LIMIT 6`,
-          [auth.session.companyId, pattern],
-        ),
-        client.query<{ id: string; kind: string; number: string | null; state: string; business_date: string }>(
-          `SELECT id, kind, number, state, business_date::text
-           FROM inv.document
-           WHERE company_id = $1
-             AND (coalesce(number,'') ILIKE $2 OR coalesce(external_ref,'') ILIKE $2)
-           ORDER BY business_date DESC LIMIT 6`,
-          [auth.session.companyId, pattern],
-        ),
-      ]);
+      const items = await client.query<{ id: string; sku: string; name: string; kind: string }>(
+        `SELECT i.id, i.sku, i.name, i.kind
+         FROM inv.item i
+         LEFT JOIN inv.barcode b ON b.company_id = i.company_id AND b.item_id = i.id
+         WHERE i.company_id = $1 AND i.archived_at IS NULL
+           AND (i.sku ILIKE $2 OR i.name ILIKE $2 OR b.code ILIKE $2)
+         GROUP BY i.id
+         ORDER BY i.name ASC LIMIT 8`,
+        [auth.session.companyId, pattern],
+      );
+      const parties = await client.query<{ id: string; name: string; customer: boolean; supplier: boolean; gstin: string | null }>(
+        `SELECT id, name, customer, supplier, gstin
+         FROM inv.party
+         WHERE company_id = $1 AND archived_at IS NULL
+           AND (name ILIKE $2 OR coalesce(gstin,'') ILIKE $2 OR coalesce(code,'') ILIKE $2)
+         ORDER BY name ASC LIMIT 6`,
+        [auth.session.companyId, pattern],
+      );
+      const docs = await client.query<{ id: string; kind: string; number: string | null; state: string; business_date: string }>(
+        `SELECT id, kind, number, state, business_date::text
+         FROM inv.document
+         WHERE company_id = $1
+           AND (coalesce(number,'') ILIKE $2 OR coalesce(external_ref,'') ILIKE $2)
+         ORDER BY business_date DESC LIMIT 6`,
+        [auth.session.companyId, pattern],
+      );
 
       const docRoute = (kind: string) => {
         if (kind.startsWith("po")) return "/app/p01-order";

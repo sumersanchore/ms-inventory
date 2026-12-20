@@ -6,7 +6,14 @@ import Link from "next/link";
 import { PageHeader, StatusPill } from "@/components/primitives";
 import { useToast } from "@/components/toast-provider";
 
-interface Offer { id: string; code: string; title: string; discount_type: string; discount_value: string; active: boolean }
+interface Offer {
+  id: string;
+  code: string;
+  title: string;
+  discount_type: string;
+  discount_value: string;
+  active: boolean;
+}
 
 export default function StaffOffersPage() {
   const toast = useToast();
@@ -19,7 +26,10 @@ export default function StaffOffersPage() {
 
   const load = useCallback(async () => {
     const r = await fetch("/api/v1/staff");
-    if (r.status === 401) { setUnauth(true); return; }
+    if (r.status === 401 || r.status === 503) {
+      setUnauth(true);
+      return;
+    }
     const j = (await r.json()) as { offers?: Offer[] };
     setRows(j.offers ?? []);
   }, []);
@@ -28,33 +38,115 @@ export default function StaffOffersPage() {
 
   async function publish(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch("/api/v1/staff", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "offer", code, title, discountType, discountValue }) });
-    if (!res.ok) { toast.error("Failed to publish offer"); return; }
+    const res = await fetch("/api/v1/staff", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "offer", code, title, discountType, discountValue }),
+    });
+    if (!res.ok) {
+      toast.error("Failed to publish offer");
+      return;
+    }
     toast.success("Offer published");
     setCode("");
     setTitle("");
     void load();
   }
 
-  if (unauth) return <Link href="/staff" className="text-[#0859B6] underline text-[13px]">Sign in with Staff MFA first →</Link>;
+  if (unauth) {
+    return (
+      <div className="rounded-[18px] border border-[#FECACA] bg-[#FEF2F2] p-6 text-[14px]">
+        <p className="font-bold text-[#B71C1C]">Isolated Staff MFA session required</p>
+        <Link href="/staff" className="mt-2 inline-block font-semibold text-[#0057A8] underline">
+          Sign in with Staff MFA first
+        </Link>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-5">
-      <PageHeader screenId="O03" title="Offers & coupons" subtitle="Manage audited subscription promo codes." offlineMode="Online" />
-      <form onSubmit={publish} className="grid gap-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-5">
-        <input required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="PILOT20" className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 font-mono text-[13px]" />
-        <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Launch discount" className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <select value={discountType} onChange={(e) => setDiscountType(e.target.value as typeof discountType)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]"><option value="percent">Percent (%)</option><option value="flat_inr">Flat (₹)</option></select>
-        <input required type="number" step="0.01" min="1" value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <button type="submit" className="h-10 rounded-[6px] bg-[#14263D] px-4 text-[13px] font-medium text-white">Publish offer</button>
+    <div className="space-y-6">
+      <PageHeader
+        screenId="O03"
+        title="Offers & coupons"
+        subtitle="Manage audited subscription promo codes."
+        offlineMode="Online"
+      />
+      <form
+        onSubmit={publish}
+        className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)] sm:grid-cols-2 lg:grid-cols-5 sm:p-6"
+      >
+        <input
+          required
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="PILOT20"
+          className="ds-control font-mono text-[14px]"
+        />
+        <input
+          required
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Launch discount"
+          className="ds-control"
+        />
+        <select
+          value={discountType}
+          onChange={(e) => setDiscountType(e.target.value as typeof discountType)}
+          className="ds-control"
+        >
+          <option value="percent">Percent (%)</option>
+          <option value="flat_inr">Flat (₹)</option>
+        </select>
+        <input
+          required
+          type="number"
+          step="0.01"
+          min="1"
+          value={discountValue}
+          onChange={(e) => setDiscountValue(e.target.value)}
+          className="ds-control tabular-nums"
+        />
+        <button
+          type="submit"
+          className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer"
+        >
+          Publish offer
+        </button>
       </form>
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2.5">Code</th><th className="px-4 py-2.5">Title</th><th className="px-4 py-2.5 text-right">Discount</th><th className="px-4 py-2.5">Status</th></tr></thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
-            {rows.length === 0 ? <tr><td colSpan={4} className="px-4 py-6 text-center text-[#526579]">No offers published yet.</td></tr> : rows.map((o) => (
-              <tr key={o.id}><td className="px-4 py-2.5 font-mono text-[12px] font-medium">{o.code}</td><td className="px-4 py-2.5">{o.title}</td><td className="px-4 py-2.5 text-right tabular-nums">{o.discount_value} {o.discount_type === "percent" ? "%" : "₹"}</td><td className="px-4 py-2.5"><StatusPill tone="success">Active</StatusPill></td></tr>
-            ))}
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]">
+            <tr>
+              <th className="px-5 py-3.5">Code</th>
+              <th className="px-5 py-3.5">Title</th>
+              <th className="px-5 py-3.5 text-right">Discount</th>
+              <th className="px-5 py-3.5">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="px-5 py-10 text-center font-medium text-[#64748B]">
+                  No offers published yet.
+                </td>
+              </tr>
+            ) : (
+              rows.map((o) => (
+                <tr key={o.id} className="hover:bg-[#F8FAFC]">
+                  <td className="px-5 py-3.5 font-mono text-[13px] font-bold text-[#0F172A]">
+                    {o.code}
+                  </td>
+                  <td className="px-5 py-3.5 font-medium">{o.title}</td>
+                  <td className="px-5 py-3.5 text-right tabular-nums font-semibold">
+                    {o.discount_value} {o.discount_type === "percent" ? "%" : "₹"}
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <StatusPill tone="success">Active</StatusPill>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

@@ -34,20 +34,20 @@ export default function ExpensesPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="F02" title="Expenses" subtitle="Record freight, electricity, labour, maintenance, and overhead costs." offlineMode="Evidence" />
-      <form onSubmit={submit} className="grid gap-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-4">
-        <input required value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <input required type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount (₹)" className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes / bill ref" className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <button type="submit" className="h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Save expense</button>
+      <form onSubmit={submit} className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-4">
+        <input required value={category} onChange={(e) => setCategory(e.target.value)} className="ds-control text-[14px]" />
+        <input required type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount (₹)" className="ds-control text-[14px]" />
+        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes / bill ref" className="ds-control text-[14px]" />
+        <button type="submit" className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Save expense</button>
       </form>
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2.5">Voucher</th><th className="px-4 py-2.5">Category</th><th className="px-4 py-2.5">Date</th><th className="px-4 py-2.5 text-right">Amount</th></tr></thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
-            {rows.length === 0 ? <tr><td colSpan={4} className="px-4 py-6 text-center text-[#526579]">No expenses recorded yet.</td></tr> : rows.map((r) => (
-              <tr key={r.id}><td className="px-4 py-2.5 font-mono text-[12px]">{r.number}</td><td className="px-4 py-2.5 font-medium">{r.snapshot?.category}</td><td className="px-4 py-2.5">{r.business_date}</td><td className="px-4 py-2.5 text-right tabular-nums">{formatInr(r.snapshot?.amount)}</td></tr>
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">Voucher</th><th className="px-5 py-3.5">Category</th><th className="px-5 py-3.5">Date</th><th className="px-5 py-3.5 text-right">Amount</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {rows.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#64748B]">No expenses recorded yet.</td></tr> : rows.map((r) => (
+              <tr key={r.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3.5 font-mono text-[12px]">{r.number}</td><td className="px-5 py-3.5 font-medium">{r.snapshot?.category}</td><td className="px-5 py-3.5">{r.business_date}</td><td className="px-5 py-3.5 text-right tabular-nums">{formatInr(r.snapshot?.amount)}</td></tr>
             ))}
           </tbody>
         </table>

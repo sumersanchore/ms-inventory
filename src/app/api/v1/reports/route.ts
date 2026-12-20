@@ -59,41 +59,37 @@ export async function GET(req: NextRequest) {
       }
 
       if (key === "factory") {
-        const [runs, jobs, tools] = await Promise.all([
-          client.query(
-            `SELECT pr.id, d.number, i.name AS output_name, pr.state, pr.planned_qty::text, pr.produced_qty::text,
-                    coalesce((SELECT sum(w.delta) FROM inv.wip_entry w WHERE w.company_id = pr.company_id AND w.run_id = pr.id), 0)::text AS wip_value
-             FROM inv.production_run pr JOIN inv.document d ON (d.company_id, d.id) = (pr.company_id, pr.order_doc)
-             JOIN inv.recipe r ON (r.company_id, r.id) = (pr.company_id, pr.recipe_id)
-             JOIN inv.item i ON (i.company_id, i.id) = (r.company_id, r.output_item)
-             WHERE pr.company_id = $1`,
-            [auth.session.companyId],
-          ),
-          client.query(
-            `SELECT jt.doc_id AS id, d.number, p.name AS processor_name, d.state,
-                    (SELECT coalesce(sum(dl.base_qty), 0)::text FROM inv.doc_line dl WHERE dl.company_id = jt.company_id AND dl.doc_id = jt.doc_id) AS sent_qty
-             FROM inv.job_terms jt JOIN inv.document d ON (d.company_id, d.id) = (jt.company_id, jt.doc_id)
-             JOIN inv.party p ON (p.company_id, p.id) = (jt.company_id, jt.processor_party_id)
-             WHERE jt.company_id = $1`,
-            [auth.session.companyId],
-          ),
-          client.query(
-            `SELECT a.key_id AS id, a.tag, a.condition, e.name AS holder_name, c.due_on::text
-             FROM inv.checkout c JOIN inv.asset a ON (a.company_id, a.key_id) = (c.company_id, c.key_id)
-             JOIN inv.employee e ON (e.company_id, e.id) = (c.company_id, c.employee_id)
-             WHERE c.company_id = $1 AND c.return_doc IS NULL ORDER BY c.due_on ASC`,
-            [auth.session.companyId],
-          ),
-        ]);
+        const runs = await client.query(
+          `SELECT pr.id, d.number, i.name AS output_name, pr.state, pr.planned_qty::text, pr.produced_qty::text,
+                  coalesce((SELECT sum(w.delta) FROM inv.wip_entry w WHERE w.company_id = pr.company_id AND w.run_id = pr.id), 0)::text AS wip_value
+           FROM inv.production_run pr JOIN inv.document d ON (d.company_id, d.id) = (pr.company_id, pr.order_doc)
+           JOIN inv.recipe r ON (r.company_id, r.id) = (pr.company_id, pr.recipe_id)
+           JOIN inv.item i ON (i.company_id, i.id) = (r.company_id, r.output_item)
+           WHERE pr.company_id = $1`,
+          [auth.session.companyId],
+        );
+        const jobs = await client.query(
+          `SELECT jt.doc_id AS id, d.number, p.name AS processor_name, d.state,
+                  (SELECT coalesce(sum(dl.base_qty), 0)::text FROM inv.doc_line dl WHERE dl.company_id = jt.company_id AND dl.doc_id = jt.doc_id) AS sent_qty
+           FROM inv.job_terms jt JOIN inv.document d ON (d.company_id, d.id) = (jt.company_id, jt.doc_id)
+           JOIN inv.party p ON (p.company_id, p.id) = (jt.company_id, jt.processor_party_id)
+           WHERE jt.company_id = $1`,
+          [auth.session.companyId],
+        );
+        const tools = await client.query(
+          `SELECT a.key_id AS id, a.tag, a.condition, e.name AS holder_name, c.due_on::text
+           FROM inv.checkout c JOIN inv.asset a ON (a.company_id, a.key_id) = (c.company_id, c.key_id)
+           JOIN inv.employee e ON (e.company_id, e.id) = (c.company_id, c.employee_id)
+           WHERE c.company_id = $1 AND c.return_doc IS NULL ORDER BY c.due_on ASC`,
+          [auth.session.companyId],
+        );
         return { asOf, rev, runs: runs.rows, jobs: jobs.rows, tools: tools.rows };
       }
 
       if (key === "exceptions") {
-        const [audits, holds, conflicts] = await Promise.all([
-          client.query("SELECT id, action, subject, reason, at_time FROM inv.audit_event WHERE company_id = $1 ORDER BY at_time DESC LIMIT 100", [auth.session.companyId]),
-          client.query("SELECT lr.id, lr.action, lr.reason, sk.code, lr.created_at FROM inv.lot_recall lr JOIN inv.stock_key sk ON (sk.company_id, sk.id) = (lr.company_id, lr.key_id) WHERE lr.company_id = $1 ORDER BY lr.created_at DESC LIMIT 50", [auth.session.companyId]),
-          client.query("SELECT id, kind, outcome, result, received_at FROM inv.command_receipt WHERE company_id = $1 AND outcome <> 'applied' ORDER BY received_at DESC LIMIT 50", [auth.session.companyId]),
-        ]);
+        const audits = await client.query("SELECT id, action, subject, reason, at_time FROM inv.audit_event WHERE company_id = $1 ORDER BY at_time DESC LIMIT 100", [auth.session.companyId]);
+        const holds = await client.query("SELECT lr.id, lr.action, lr.reason, sk.code, lr.created_at FROM inv.lot_recall lr JOIN inv.stock_key sk ON (sk.company_id, sk.id) = (lr.company_id, lr.key_id) WHERE lr.company_id = $1 ORDER BY lr.created_at DESC LIMIT 50", [auth.session.companyId]);
+        const conflicts = await client.query("SELECT id, kind, outcome, result, received_at FROM inv.command_receipt WHERE company_id = $1 AND outcome <> 'applied' ORDER BY received_at DESC LIMIT 50", [auth.session.companyId]);
         return { asOf, rev, audits: audits.rows, holds: holds.rows, conflicts: conflicts.rows };
       }
 

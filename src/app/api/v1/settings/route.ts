@@ -11,17 +11,15 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response;
   try {
     const data = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-      const [company, settings, sub, rules, series, taxCodes, tickets, grants, audits] = await Promise.all([
-        client.query("SELECT id, legal_name, timezone, currency, lock_through::text, access_epoch::text, write_enabled FROM inv.company WHERE id = $1", [auth.session.companyId]),
-        client.query("SELECT * FROM inv.company_settings WHERE company_id = $1", [auth.session.companyId]),
-        client.query("SELECT state, paid_until, grace_until, limits FROM inv.subscription WHERE company_id = $1", [auth.session.companyId]),
-        client.query("SELECT * FROM inv.notification_rule WHERE company_id = $1 ORDER BY name ASC", [auth.session.companyId]),
-        client.query("SELECT * FROM inv.invoice_series WHERE company_id = $1 ORDER BY doc_kind ASC", [auth.session.companyId]),
-        client.query("SELECT * FROM inv.tax_code_version WHERE company_id = $1 ORDER BY rate ASC", [auth.session.companyId]),
-        client.query("SELECT * FROM inv.ticket WHERE company_id = $1 ORDER BY created_at DESC LIMIT 50", [auth.session.companyId]),
-        client.query("SELECT * FROM inv.support_grant WHERE company_id = $1 ORDER BY created_at DESC LIMIT 50", [auth.session.companyId]),
-        client.query("SELECT id, action, subject, reason, at_time FROM inv.audit_event WHERE company_id = $1 ORDER BY at_time DESC LIMIT 100", [auth.session.companyId]),
-      ]);
+      const company = await client.query("SELECT id, legal_name, timezone, currency, lock_through::text, access_epoch::text, write_enabled FROM inv.company WHERE id = $1", [auth.session.companyId]);
+      const settings = await client.query("SELECT * FROM inv.company_settings WHERE company_id = $1", [auth.session.companyId]);
+      const sub = await client.query("SELECT state, paid_until, grace_until, limits FROM inv.subscription WHERE company_id = $1", [auth.session.companyId]);
+      const rules = await client.query("SELECT * FROM inv.notification_rule WHERE company_id = $1 ORDER BY name ASC", [auth.session.companyId]);
+      const series = await client.query("SELECT * FROM inv.invoice_series WHERE company_id = $1 ORDER BY doc_kind ASC", [auth.session.companyId]);
+      const taxCodes = await client.query("SELECT * FROM inv.tax_code_version WHERE company_id = $1 ORDER BY rate ASC", [auth.session.companyId]);
+      const tickets = await client.query("SELECT * FROM inv.ticket WHERE company_id = $1 ORDER BY created_at DESC LIMIT 50", [auth.session.companyId]);
+      const grants = await client.query("SELECT * FROM inv.support_grant WHERE company_id = $1 ORDER BY created_at DESC LIMIT 50", [auth.session.companyId]);
+      const audits = await client.query("SELECT id, action, subject, reason, at_time FROM inv.audit_event WHERE company_id = $1 ORDER BY at_time DESC LIMIT 100", [auth.session.companyId]);
       return {
         company: company.rows[0] ?? null,
         settings: settings.rows[0] ?? null,

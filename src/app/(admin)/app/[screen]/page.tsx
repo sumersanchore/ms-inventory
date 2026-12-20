@@ -49,7 +49,7 @@ export default async function PhaseScreenPage({ params }: { params: Promise<{ sc
         <Card>
           <CardHeader><CardTitle>{row.name}</CardTitle></CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[#4B6178]">Screen ID <span className="font-medium text-[#172B40]">{row.id}</span></p>
+            <p className="text-sm text-[#475569]">Screen ID <span className="font-medium text-[#0F172A]">{row.id}</span></p>
             <Button variant="secondary" disabled>{row.action}</Button>
           </CardContent>
         </Card>

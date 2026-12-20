@@ -25,37 +25,35 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response;
   try {
     const data = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-      const [recipes, runs, wip] = await Promise.all([
-        client.query(
-          `SELECT r.id, r.output_item, i.sku, i.name AS output_name, r.revision, r.yield_qty::text,
-                  r.activated_at, r.retired_at,
-                  (SELECT json_agg(json_build_object('item_id', ing.item_id, 'sku', ii.sku, 'name', ii.name, 'qty', ing.qty::text))
-                   FROM inv.ingredient ing JOIN inv.item ii ON (ii.company_id, ii.id) = (ing.company_id, ing.item_id)
-                   WHERE ing.company_id = r.company_id AND ing.recipe_id = r.id) AS ingredients
-           FROM inv.recipe r JOIN inv.item i ON (i.company_id, i.id) = (r.company_id, r.output_item)
-           WHERE r.company_id = $1 ORDER BY i.name, r.revision DESC`,
-          [auth.session.companyId],
-        ),
-        client.query(
-          `SELECT pr.id, pr.order_doc, pr.recipe_id, pr.run_no, pr.state,
-                  pr.planned_qty::text, pr.produced_qty::text, pr.scrap_qty::text,
-                  pr.labour_cost::text, pr.overhead_cost::text, pr.scrap_recovery::text, pr.closed_at,
-                  d.number AS order_number, i.name AS output_name,
-                  coalesce((SELECT sum(w.delta) FROM inv.wip_entry w WHERE w.company_id = pr.company_id AND w.run_id = pr.id), 0)::text AS wip_balance
-           FROM inv.production_run pr
-           JOIN inv.document d ON (d.company_id, d.id) = (pr.company_id, pr.order_doc)
-           JOIN inv.recipe r ON (r.company_id, r.id) = (pr.company_id, pr.recipe_id)
-           JOIN inv.item i ON (i.company_id, i.id) = (r.company_id, r.output_item)
-           WHERE pr.company_id = $1 ORDER BY pr.run_no DESC, d.posted_at DESC LIMIT 100`,
-          [auth.session.companyId],
-        ),
-        client.query(
-          `SELECT rm.*, i.sku, i.name AS item_name
-           FROM inv.run_material rm JOIN inv.item i ON (i.company_id, i.id) = (rm.company_id, rm.item_id)
-           WHERE rm.company_id = $1 ORDER BY i.name ASC LIMIT 200`,
-          [auth.session.companyId],
-        ),
-      ]);
+      const recipes = await client.query(
+        `SELECT r.id, r.output_item, i.sku, i.name AS output_name, r.revision, r.yield_qty::text,
+                r.activated_at, r.retired_at,
+                (SELECT json_agg(json_build_object('item_id', ing.item_id, 'sku', ii.sku, 'name', ii.name, 'qty', ing.qty::text))
+                 FROM inv.ingredient ing JOIN inv.item ii ON (ii.company_id, ii.id) = (ing.company_id, ing.item_id)
+                 WHERE ing.company_id = r.company_id AND ing.recipe_id = r.id) AS ingredients
+         FROM inv.recipe r JOIN inv.item i ON (i.company_id, i.id) = (r.company_id, r.output_item)
+         WHERE r.company_id = $1 ORDER BY i.name, r.revision DESC`,
+        [auth.session.companyId],
+      );
+      const runs = await client.query(
+        `SELECT pr.id, pr.order_doc, pr.recipe_id, pr.run_no, pr.state,
+                pr.planned_qty::text, pr.produced_qty::text, pr.scrap_qty::text,
+                pr.labour_cost::text, pr.overhead_cost::text, pr.scrap_recovery::text, pr.closed_at,
+                d.number AS order_number, i.name AS output_name,
+                coalesce((SELECT sum(w.delta) FROM inv.wip_entry w WHERE w.company_id = pr.company_id AND w.run_id = pr.id), 0)::text AS wip_balance
+         FROM inv.production_run pr
+         JOIN inv.document d ON (d.company_id, d.id) = (pr.company_id, pr.order_doc)
+         JOIN inv.recipe r ON (r.company_id, r.id) = (pr.company_id, pr.recipe_id)
+         JOIN inv.item i ON (i.company_id, i.id) = (r.company_id, r.output_item)
+         WHERE pr.company_id = $1 ORDER BY pr.run_no DESC, d.posted_at DESC LIMIT 100`,
+        [auth.session.companyId],
+      );
+      const wip = await client.query(
+        `SELECT rm.*, i.sku, i.name AS item_name
+         FROM inv.run_material rm JOIN inv.item i ON (i.company_id, i.id) = (rm.company_id, rm.item_id)
+         WHERE rm.company_id = $1 ORDER BY i.name ASC LIMIT 200`,
+        [auth.session.companyId],
+      );
       return { recipes: recipes.rows, runs: runs.rows, materials: wip.rows };
     });
     return NextResponse.json({ ok: true, ...data });
@@ -126,9 +124,25 @@ export async function POST(req: NextRequest) {
       const day = todayInTimezone(lock.company.timezone);
 
       if (d.action === "recipe_activate") {
-        // Simple direct self-cycle guard
-        if (d.ingredients.some((i) => i.itemId === d.outputItemId)) {
+        // Recursive cycle guard: disallow direct and transitive self-references
+        const ingredientIds = Array.from(new Set(d.ingredients.map((i) => i.itemId)));
+        if (ingredientIds.includes(d.outputItemId)) {
           throw new AppError("BOM_CYCLE", "An output item cannot list itself as an ingredient.", 400);
+        }
+        const cycleRes = await client.query<{ id: string }>(
+          `WITH RECURSIVE deps AS (
+             SELECT unnest($2::uuid[]) AS item_id
+             UNION
+             SELECT ing.item_id
+             FROM deps
+             JOIN inv.recipe r ON r.company_id = $1 AND r.output_item = deps.item_id AND r.retired_at IS NULL
+             JOIN inv.ingredient ing ON ing.company_id = r.company_id AND ing.recipe_id = r.id
+           )
+           SELECT item_id AS id FROM deps WHERE item_id = $3 LIMIT 1`,
+          [auth.session.companyId, ingredientIds, d.outputItemId],
+        );
+        if (cycleRes.rows.length > 0) {
+          throw new AppError("BOM_CYCLE", "Bill of Materials creates a circular dependency with an existing active recipe.", 409);
         }
         await client.query(
           "UPDATE inv.recipe SET retired_at = now() WHERE company_id = $1 AND output_item = $2 AND activated_at IS NOT NULL AND retired_at IS NULL",
@@ -160,11 +174,22 @@ export async function POST(req: NextRequest) {
 
       if (d.action === "issue_material" || d.action === "return_material") {
         const qty = D(d.qty);
+        if (qty.lte(0)) throw new AppError("INVALID_QTY", "Material quantity must be positive.", 400);
         const jobLoc = await ensureSystemLocation(client, auth.session.companyId, "job");
         const whLoc = await ensureWarehouseSellableLocation(client, auth.session.companyId, d.warehouseId);
         const item = (await client.query<{ base_unit_id: string }>("SELECT base_unit_id FROM inv.item WHERE company_id = $1 AND id = $2", [auth.session.companyId, d.itemId])).rows[0];
         if (!item) throw new AppError("ITEM_NOT_FOUND", "Item not found.", 404);
         const key = await ensureStockKey(client, auth.session.companyId, d.itemId, "none", "");
+        if (d.action === "return_material") {
+          const rm = (await client.query<{ issued_qty: string; consumed_qty: string; returned_qty: string }>(
+            "SELECT issued_qty::text, consumed_qty::text, returned_qty::text FROM inv.run_material WHERE company_id = $1 AND run_id = $2 AND key_id = $3 FOR UPDATE",
+            [auth.session.companyId, d.runId, key.id],
+          )).rows[0];
+          const maxReturn = rm ? D(rm.issued_qty).minus(D(rm.consumed_qty)).minus(D(rm.returned_qty)) : D(0);
+          if (qty.gt(maxReturn)) {
+            throw new AppError("RETURN_EXCEEDS_ISSUED", `Cannot return ${q6(qty)}; only ${q6(maxReturn)} unconsumed material remains issued to this run.`, 409);
+          }
+        }
         const docId = newUuid();
         const lineId = newUuid();
         const num = await nextDocNumber(client, auth.session.companyId, d.action === "issue_material" ? "wo_issue" : "wo_return", day);

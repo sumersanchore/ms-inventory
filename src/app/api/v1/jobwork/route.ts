@@ -95,6 +95,7 @@ export async function POST(req: NextRequest) {
 
       if (d.action === "send") {
         const qty = D(d.qty);
+        if (qty.lte(0)) throw new AppError("INVALID_QTY", "Outward quantity must be positive.", 400);
         const whLoc = await ensureWarehouseSellableLocation(client, auth.session.companyId, d.warehouseId);
         const vendLoc = await ensureVendorLocation(client, auth.session.companyId, d.processorPartyId);
         const item = (await client.query<{ base_unit_id: string }>("SELECT base_unit_id FROM inv.item WHERE company_id = $1 AND id = $2", [auth.session.companyId, d.itemId])).rows[0];
@@ -113,15 +114,31 @@ export async function POST(req: NextRequest) {
       }
 
       if (d.action === "receive") {
-        const od = (await client.query<{ line_id: string; item_id: string; unit_id: string; party_id: string; sent_qty: string }>(
-          `SELECT dl.id AS line_id, dl.item_id, dl.unit_id, d.party_id, dl.base_qty::text AS sent_qty
+        const od = (await client.query<{ line_id: string; item_id: string; unit_id: string; party_id: string; sent_qty: string; state: string }>(
+          `SELECT dl.id AS line_id, dl.item_id, dl.unit_id, d.party_id, dl.base_qty::text AS sent_qty, d.state
            FROM inv.document d JOIN inv.doc_line dl ON (dl.company_id, dl.doc_id) = (d.company_id, d.id)
-           WHERE d.company_id = $1 AND d.id = $2`,
+           WHERE d.company_id = $1 AND d.id = $2 FOR UPDATE OF d`,
           [auth.session.companyId, d.outwardDocId],
         )).rows[0];
         if (!od) throw new AppError("JW_NOT_FOUND", "Job work challan not found.", 404);
-        const totalIn = D(d.processedEq).plus(D(d.unused)).plus(D(d.scrap)).plus(D(d.loss));
+        if (od.state === "closed") throw new AppError("JW_CLOSED", "Job work challan is already closed.", 409);
+        const procEq = D(d.processedEq);
+        const unused = D(d.unused);
+        const scrap = D(d.scrap);
+        const loss = D(d.loss);
+        if (procEq.lt(0) || unused.lt(0) || scrap.lt(0) || loss.lt(0)) {
+          throw new AppError("INVALID_QTY", "Inward, unused, scrap, and loss quantities cannot be negative.", 400);
+        }
+        const totalIn = procEq.plus(unused).plus(scrap).plus(loss);
         if (totalIn.lte(0)) throw new AppError("INVALID_QTY", "Enter at least one non-zero inward quantity.", 400);
+        const prevAcct = D((await client.query<{ s: string }>(
+          "SELECT coalesce(sum(processed_eq + unused + scrap + loss), 0)::text AS s FROM inv.processing_return WHERE company_id = $1 AND outward_line = $2",
+          [auth.session.companyId, od.line_id],
+        )).rows[0]?.s ?? "0");
+        const remaining = D(od.sent_qty).minus(prevAcct);
+        if (totalIn.gt(remaining)) {
+          throw new AppError("OVER_RECEIPT", `Total accounted quantity (${q6(totalIn)}) exceeds remaining pending material (${q6(remaining)}).`, 409);
+        }
 
         const docId = newUuid();
         const lineId = newUuid();
@@ -133,10 +150,38 @@ export async function POST(req: NextRequest) {
         await client.query(`INSERT INTO inv.document (company_id, id, kind, state, number, business_date, party_id, source_cmd, posted_at) VALUES ($1,$2,'jw_in','posted',$3,$4,$5,$6,clock_timestamp())`, [auth.session.companyId, docId, num, day, od.party_id, cmdId]);
         await client.query(`INSERT INTO inv.doc_line (company_id, id, doc_id, pos, item_id, unit_id, entered, base_qty, factor) VALUES ($1,$2,$3,1,$4,$5,$6,$6,1)`, [auth.session.companyId, lineId, docId, od.item_id, od.unit_id, q6(totalIn)]);
         await client.query(`INSERT INTO inv.processing_return (company_id, outward_line, inward_doc, processed_eq, unused, scrap, loss) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [auth.session.companyId, od.line_id, docId, q6(d.processedEq), q6(d.unused), q6(d.scrap), q6(d.loss)]);
-        const outMv = await applyMovementLeg(client, auth.session.companyId, rev, 1, { lineId, itemId: od.item_id, keyId: key.id, locationId: vendLoc, deltaQty: q6(totalIn.neg()), affectsOwnedCost: false });
-        const returnToWh = D(d.processedEq).plus(D(d.unused));
+        const returnToWh = procEq.plus(unused);
+        const scrapLoss = scrap.plus(loss);
+        let nextLeg = 1;
         if (returnToWh.gt(0)) {
-          await applyMovementLeg(client, auth.session.companyId, rev, 2, { lineId, itemId: od.item_id, keyId: key.id, locationId: whLoc, deltaQty: q6(returnToWh), explicitValueDelta: q6(D(outMv.valueDelta).abs().mul(returnToWh).div(totalIn)), affectsOwnedCost: false });
+          const retOutMv = await applyMovementLeg(client, auth.session.companyId, rev, nextLeg++, {
+            lineId,
+            itemId: od.item_id,
+            keyId: key.id,
+            locationId: vendLoc,
+            deltaQty: q6(returnToWh.neg()),
+            affectsOwnedCost: false,
+          });
+          await applyMovementLeg(client, auth.session.companyId, rev, nextLeg++, {
+            lineId,
+            itemId: od.item_id,
+            keyId: key.id,
+            locationId: whLoc,
+            deltaQty: q6(returnToWh),
+            explicitValueDelta: q6(D(retOutMv.valueDelta).neg()),
+            affectsOwnedCost: false,
+          });
+        }
+        if (scrapLoss.gt(0)) {
+          // Write off unreturned scrap/loss from vendor custody so owned item_cost stays reconciled with movement sums.
+          await applyMovementLeg(client, auth.session.companyId, rev, nextLeg++, {
+            lineId,
+            itemId: od.item_id,
+            keyId: key.id,
+            locationId: vendLoc,
+            deltaQty: q6(scrapLoss.neg()),
+            affectsOwnedCost: true,
+          });
         }
         return { documentId: docId, number: num };
       }

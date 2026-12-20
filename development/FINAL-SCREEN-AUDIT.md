@@ -1,5 +1,7 @@
 # Final Screen Audit (78 / 78 Screens)
 
+This earlier audit is retained for provenance. The [current root npm handoff](handoffs/phase-01.md) records the locally reproduced checks, current security gates and release limits.
+
 Audited directly against `dev-docs/shared/SCREEN-MAP.csv` on `2026-12-20`.
 
 - **Total Screen IDs in Spec:** `78`
