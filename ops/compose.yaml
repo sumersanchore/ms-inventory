@@ -1,0 +1,49 @@
+name: ms-inventory
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ms_inventory_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      INV_MIGRATOR_PASSWORD: ${INV_MIGRATOR_PASSWORD:?set INV_MIGRATOR_PASSWORD}
+      INV_APP_PASSWORD: ${INV_APP_PASSWORD:?set INV_APP_PASSWORD}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/01-init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ms_inventory_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  migrate:
+    profiles: ["tools"]
+    image: ms-inventory:local
+    build: &build
+      context: ..
+      dockerfile: Dockerfile
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      APP_MODE: migrate
+      MS_ISOLATED_DB: ${MS_ISOLATED_DB:-}
+      MIGRATION_DATABASE_URL: postgresql://inv_migrator:${INV_MIGRATOR_PASSWORD}@postgres:5432/ms_inventory_dev
+  web:
+    profiles: ["app"]
+    image: ms-inventory:local
+    build: *build
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgresql://inv_app:${INV_APP_PASSWORD}@postgres:5432/ms_inventory_dev
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      APP_ORIGIN: http://localhost:3000
+    ports: ["127.0.0.1:3000:3000"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/v1/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+volumes:
+  pgdata:
+

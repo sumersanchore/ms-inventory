@@ -2,11 +2,13 @@
 
 [Index](../START-HERE.md) · [Next](02-Item-masters-and-migration.md)
 
-**Outcome** — Deliver a deployable workspace, authentication and offline boot before building transaction screens.
+**Outcome** — Deliver a deployable app, authentication and offline boot before building transaction screens.
 
 **Scope** — 6 screens · A01 · A02 · A03 · A04 · A05 · A06
 
 [Requirements](../shared/PRODUCT.md) · [Engineering guide](../shared/ENGINEERING.md) · [Command and deployment rules](../shared/CONTRACTS.md) · [Test instructions](../verification/RUN.md)
+
+[Advanced master prompt](../MASTER-PROMPT.md) · [Root npm scripts and recovery](../shared/NPM-ARCHITECTURE.md)
 
 ## Full-stack implementation prompt
 
@@ -14,12 +16,17 @@ Give a development agent the extracted folder, the repository and this entire fi
 
 ```text
 Implement phase 01 of one industrial inventory product. Work as a senior full-stack engineer.
-Deliver a deployable workspace, authentication and offline boot before building transaction screens.
+Deliver a deployable app, authentication and offline boot before building transaction screens.
 Inspect the repository, previous phase handoff and tests first. Read START-HERE.md,
 shared/CONTRACTS.md and ENGINEERING sections 2–9. Use the screen IDs below as stable
 acceptance IDs. Compare existing code with the deliverables and implement missing work.
 
-Build the screens in apps/web and the identity handlers in shared server packages.
+Use one Next.js application, one root package.json and one package-lock.json.
+Use npm only. Install once at the project root with npm i. Run npm run dev for
+the single local origin, npm run build for the full release and npm start to
+serve it. No extra manifests or separate API processes. Keep public URLs stable.
+Build the UI in src/app with src/features/identity. Put the service code
+under src/server/services/identity and isolate SQL in server-side repositories.
 Use typed contracts, parameterized PostgreSQL and the existing single-origin API.
 Keep customer and staff access separate. No additional deployment or alternate datastore.
 For every screen wire the primary action to its real handler or query. Support
@@ -38,13 +45,28 @@ Label missing integrations and deferred downstream checks precisely.
 
 ## Implementation order
 
-1. **Entry conditions** — Start in an empty workspace or inspect existing pnpm scripts and branch changes. Establish apps/web, shared packages, CI and one standalone Node image. Load the baseline SQL once in a disposable database. Do not turn on customer transactions until the posting gates exist.
+1. **Entry conditions** — Audit the current source and npm scripts. Recover missing active routes, initial tenant grants, app-role tests and offline endpoints. Follow the existing-project recovery instructions before adding new source files. Establish a single root Next.js app and one Node image. Load the baseline SQL once in a disposable database. Do not turn on customer transactions until the posting gates exist.
 2. **Interface** — Render the A04 checklist from business state and safe settings. Add a Sync centre, accessible status indicator and an offline readiness check. Guard /staff separately even though the console arrives in 10.
 3. **Persistence** — Add identity-provider binding, idempotent setup key, typed business settings and a device lease keyed by company, device and epoch. Use a separate bootstrap privilege only for provisioning. In one transaction create company, subscription, stream, setup preferences and default sellable location. Fail on missing role grants or tenant context.
 4. **Offline and sync** — Implement hello, device enrollment, chunked snapshot, push, receipt lookup and pull on the same origin. The first baseline contains the authorized settings and locations. Publish invalidations for each new owner-visible record. Require a verified shell manifest and local read-back before enabling offline mode.
 5. **Verification** — The Home shortcut can retain its unsent destination until phases 03–05. The shell must already expose the server-confirmed versus pending distinction. No separate API server.
 
-Use `apps/web/app/api/v1` for HTTP transport, `packages/contracts/src/identity` for schemas and `packages/server/src/identity` for the handlers. Reuse the existing domain and database packages. Add feature code under `apps/web/src/features/identity` and tests under `tests/identity`. These paths are proposed for a new monorepo. Follow an equivalent existing layout where possible.
+### Source and release plan
+
+| Concern | Location or check |
+|---|---|
+| Browser screens | `src/app/` pages listed below and `src/features/identity/` |
+| Shared components | `src/components/` and browser-safe hooks |
+| HTTP and schemas | `src/app/api/v1/` and `src/validations/identity/` |
+| Business logic | `src/domain/identity/` and server-only `src/server/services/identity/` |
+| Database | `src/server/repositories/identity/` with `src/database/connection.ts` and versioned SQL in `src/database/migrations/` |
+| Offline behavior | `src/offline/` for authorized device data, outbox and replay. Apply the mode assigned to each screen. |
+| Test locations | `tests/unit/identity/`, `tests/db/identity/` and `tests/e2e/identity/` |
+| Release | Root `npm run verify` with an isolated database and browser. Test the same build via `npm start`. |
+
+**Suggested build sequence** — A01 → A02 → A03 → A04 → A05 → A06. Keep the original IDs and URLs. A returning ID points to a detail state. Related screens are conditional destinations. Restore source filters on Back.
+
+**Integration proof** — Complete enrollment, refresh halfway through setup and resume without duplicating a company. Show offline readiness only after the shell and first snapshot pass a read-back.
 
 **Migration plan.** The 38-table baseline is applied once. Check the migration history before adding these relations or their equivalent columns and indexes: `company_settings`. These are follow-on requirements. Create missing objects incrementally with scoped keys, indexes, security policies and migration tests. Reuse any implemented earlier.
 
@@ -113,6 +135,8 @@ Summary  verification code
 - **PostgreSQL** — `principal`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Accept the terms version with the identity provider. Verify the email before creating a company. Never log a password or disclose account existence.
+- **Root source** — `src/app/auth/a01-join/page.tsx`. Handler entry — `src/app/api/v1/auth/register/route.ts`.
+- **Next screens** — A03 Business setup. Verify an email and resume company setup. Returning owners use A02.
 
 ### A02 Sign in and recovery
 
@@ -134,6 +158,8 @@ Summary  recovery link
 - **PostgreSQL** — `principal`, `device`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Throttle recovery and factor attempts. Rotate session on verification. Offer offline unlock only for a previously enrolled vault with a valid lease.
+- **Root source** — `src/app/auth/a02-access/page.tsx`. Handler entry — `src/app/api/v1/auth/session/route.ts`.
+- **Next screens** — A05 Home · A03 Business setup. Restore the requested screen after sign-in or resume unfinished setup.
 
 ### A03 Business setup
 
@@ -154,7 +180,9 @@ Summary  primary warehouse preview
 - **Service** — `POST /onboarding/company`
 - **PostgreSQL** — `company`, `stream`, `subscription`, `warehouse`, `location`. Add `company_settings`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
-- **Handler and acceptance rule** — Deduplicate the setup submission by verified identity and setup ID. Create defaults and return the existing workspace if the response was lost.
+- **Handler and acceptance rule** — Deduplicate the setup submission by verified identity and setup ID. Create defaults and return the existing company if the response was lost.
+- **Root source** — `src/app/app/a03-setup/page.tsx`. Handler entry — `src/app/api/v1/onboarding/company/route.ts`.
+- **Next screens** — A04 Setup checklist. Confirm the company and default warehouse together.
 
 ### A04 Setup checklist
 
@@ -176,6 +204,8 @@ Summary  completed steps
 - **PostgreSQL** — `company`. Add `company_settings`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Derive completed tasks from records. Store explicit skips against the settings version so an old tab cannot undo progress.
+- **Root source** — `src/app/app/a04-checklist/page.tsx`. Handler entry — `src/app/api/v1/onboarding/checklist/route.ts`.
+- **Next screens** — M11 Import wizard · M01 Item · A05 Home. Offer spreadsheet import, manual start or a resumable skip.
 
 ### A05 Home
 
@@ -197,6 +227,8 @@ Summary  action queue and movement trend
 - **PostgreSQL** — `balance`, `stock_key`, `document`, `item_cost`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Return the warehouse, as-of time, KPI definition and drill-through filters. Keep cached and pending quantities visually separate.
+- **Root source** — `src/app/app/a05-overview/page.tsx`. Handler entry — `src/app/api/v1/dashboard/route.ts`.
+- **Next screens** — A06 Quick entry · I09 Replenishment · R01 Report centre. Prioritize receive, sell and issue. Open shortages or reports in the same scope.
 
 ### A06 Quick entry
 
@@ -218,6 +250,8 @@ Summary  before → after
 - **PostgreSQL** — `command_receipt`, `document`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Route eligible activity into the target handler once. Preserve the draft while its destination is unavailable. Offline Sell now queues only the proposed dispatch with a linked invoice draft for online review.
+- **Root source** — `src/app/app/a06-quick/page.tsx`. Handler entry — Purpose router to P02, I03, I04 or S05.
+- **Next screens** — P02 Goods receipt (GRN) · I03 Other receipt · I04 Internal issue and return · S05 Dispatch and challan. Route by purpose. A supplier receipt and a non-trade receipt follow different paths.
 
 ## Acceptance and review
 
@@ -241,8 +275,12 @@ Report screen ID, reproduction steps, actual result, expected result and evidenc
 Fix defects, repeat the checks and explicitly identify untested behavior.
 ```
 
+### npm verification
+
+Use the root scripts once implemented. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:db` against the test environment. Use `npm run build` followed by `npm run test:e2e` on the built server. Run `npm run test:outbox` for shared queue regressions. The aggregate command `npm run verify` performs these checks in order. Never run schema changes during installation or build.
+
 ### Handoff prompt
 
-Update [the phase handoff](../shared/HANDOFF.md) in a new phase-specific copy. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in [the acceptance register](../verification/ACCEPTANCE.csv). Never mark a row passed on the basis of this specification alone.
+Copy [the phase handoff](../shared/HANDOFF.md) to `development/handoffs/phase-01.md` and record observed evidence there. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in a working copy of [the acceptance register](../verification/ACCEPTANCE.csv) under development/. Never mark a row passed on the basis of this specification alone.
 
 [Index](../START-HERE.md) · [Next](02-Item-masters-and-migration.md)

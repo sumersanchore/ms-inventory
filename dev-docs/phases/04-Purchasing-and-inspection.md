@@ -8,6 +8,8 @@
 
 [Requirements](../shared/PRODUCT.md) · [Engineering guide](../shared/ENGINEERING.md) · [Command and deployment rules](../shared/CONTRACTS.md) · [Test instructions](../verification/RUN.md)
 
+[Advanced master prompt](../MASTER-PROMPT.md) · [Root npm scripts and recovery](../shared/NPM-ARCHITECTURE.md)
+
 ## Full-stack implementation prompt
 
 Give a development agent the extracted folder, the repository and this entire file. Keep the implementation, review and handoff prompts separate so the reviewer sees actual changes.
@@ -19,7 +21,12 @@ Inspect the repository, previous phase handoff and tests first. Read START-HERE.
 shared/CONTRACTS.md and ENGINEERING sections 2–9. Use the screen IDs below as stable
 acceptance IDs. Compare existing code with the deliverables and implement missing work.
 
-Build the screens in apps/web and the purchasing handlers in shared server packages.
+Use one Next.js application, one root package.json and one package-lock.json.
+Use npm only. Install once at the project root with npm i. Run npm run dev for
+the single local origin, npm run build for the full release and npm start to
+serve it. No extra manifests or separate API processes. Keep public URLs stable.
+Build the UI in src/app with src/features/purchasing. Put the service code
+under src/server/services/purchasing and isolate SQL in server-side repositories.
 Use typed contracts, parameterized PostgreSQL and the existing single-origin API.
 Keep customer and staff access separate. No additional deployment or alternate datastore.
 For every screen wire the primary action to its real handler or query. Support
@@ -44,7 +51,22 @@ Label missing integrations and deferred downstream checks precisely.
 4. **Offline and sync** — Upload required evidence before final acceptance. Sort supplier creation → PO → GRN → inspection → return by dependency. Cache pending open lines and their versions. Publish downstream changes to supplier, document, inventory, availability and open obligations.
 5. **Verification** — Expose open_amount and invoiceable quantities to 06. Verification of paid balance awaits 06. Make direct supply support available for S03.
 
-Use `apps/web/app/api/v1` for HTTP transport, `packages/contracts/src/purchasing` for schemas and `packages/server/src/purchasing` for the handlers. Reuse the existing domain and database packages. Add feature code under `apps/web/src/features/purchasing` and tests under `tests/purchasing`. These paths are proposed for a new monorepo. Follow an equivalent existing layout where possible.
+### Source and release plan
+
+| Concern | Location or check |
+|---|---|
+| Browser screens | `src/app/` pages listed below and `src/features/purchasing/` |
+| Shared components | `src/components/` and browser-safe hooks |
+| HTTP and schemas | `src/app/api/v1/` and `src/validations/purchasing/` |
+| Business logic | `src/domain/purchasing/` and server-only `src/server/services/purchasing/` |
+| Database | `src/server/repositories/purchasing/` with `src/database/connection.ts` and versioned SQL in `src/database/migrations/` |
+| Offline behavior | `src/offline/` for authorized device data, outbox and replay. Apply the mode assigned to each screen. |
+| Test locations | `tests/unit/purchasing/`, `tests/db/purchasing/` and `tests/e2e/purchasing/` |
+| Release | Root `npm run verify` with an isolated database and browser. Test the same build via `npm start`. |
+
+**Suggested build sequence** — P01 → P02 → P03 → P05 → P04 → P06. Keep the original IDs and URLs. A returning ID points to a detail state. Related screens are conditional destinations. Restore source filters on Back.
+
+**Integration proof** — Order 100. Receive 60, pass 55 and return 5 rejects. Accept another 45 and bill exactly 100. The purchase bill changes the payable only.
 
 **Migration plan.** The 38-table baseline is applied once. Check the migration history before adding these relations or their equivalent columns and indexes: `inspection_split`. These are follow-on requirements. Create missing objects incrementally with scoped keys, indexes, security policies and migration tests. Reuse any implemented earlier.
 
@@ -133,6 +155,8 @@ Summary  ordered and open totals
 - **PostgreSQL** — `document`, `doc_line`, `party`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Queue the selected supplier, due date and lines. Resolve provisional suppliers first. Assign the PO number on confirmation. Sending the official PDF is a separate online action.
+- **Root source** — `src/app/app/p01-order/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — P02 Goods receipt (GRN). Confirm ordered quantities and open the remaining lines for receipt.
 
 ### P02 Goods receipt (GRN)
 
@@ -154,6 +178,8 @@ Summary  inspection switch
 - **PostgreSQL** — `document`, `doc_line`, `line_link`, `stock_key`, `movement`, `balance`, `item_cost`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Check supplier slip uniqueness, PO remaining and inspection flag. Split lots and bins per line. Reject the full command if even one line exceeds authorization.
+- **Root source** — `src/app/app/p02-receive/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — P03 Inspection · P04 Purchase bill · I02 Ledger. Inspect held material or bill accepted lines directly.
 
 ### P03 Inspection
 
@@ -175,6 +201,8 @@ Summary  evidence
 - **PostgreSQL** — `line_link`, `movement`, `balance`. Add `inspection_split`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Conserve the inspected scope. Move only new passes out of hold. Distinguish failed from still pending. For S07 reference the return instead of a GRN.
+- **Root source** — `src/app/app/p03-inspect/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — P04 Purchase bill · P05 Purchase return · S08 Credit note. Route by source. Release passed goods, return rejects or review a sales credit.
 
 ### P04 Purchase bill
 
@@ -196,6 +224,8 @@ Summary  tax and due
 - **PostgreSQL** — `document`, `doc_line`, `line_link`, `open_amount`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Match to accepted quantity less earlier bills or eligible direct proof. Record approved price variances separately and create a payable. No stock legs.
+- **Root source** — `src/app/app/p04-bill/page.tsx`. Handler entry — `src/app/api/v1/purchases/bills/route.ts`.
+- **Next screens** — F01 Payments and refunds · F03 Party statement. Create a payable without receiving the same stock again.
 
 ### P05 Purchase return
 
@@ -217,6 +247,8 @@ Summary  replacement choice
 - **PostgreSQL** — `document`, `movement`, `balance`, `line_link`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Remove from the original eligible bucket. Reopen replacement demand once. For billed lines propose a vendor credit without automatically paying it.
+- **Root source** — `src/app/app/p05-return/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — P06 Vendor credit · P02 Goods receipt (GRN). Choose vendor credit or replacement demand and retain the source receipt.
 
 ### P06 Vendor credit
 
@@ -238,6 +270,8 @@ Summary  credit allocation
 - **PostgreSQL** — `open_amount`, `allocation`, `document`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Limit by eligible billed returns and uncredited value. Application reduces an open payable. Refund proceeds through F01.
+- **Root source** — `src/app/app/p06-credit/page.tsx`. Handler entry — `src/app/api/v1/purchases/credits/route.ts`.
+- **Next screens** — F03 Party statement · F01 Payments and refunds. Apply unused credit or record a refund against it.
 
 ## Acceptance and review
 
@@ -261,8 +295,12 @@ Report screen ID, reproduction steps, actual result, expected result and evidenc
 Fix defects, repeat the checks and explicitly identify untested behavior.
 ```
 
+### npm verification
+
+Use the root scripts once implemented. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:db` against the test environment. Use `npm run build` followed by `npm run test:e2e` on the built server. Run `npm run test:outbox` for shared queue regressions. The aggregate command `npm run verify` performs these checks in order. Never run schema changes during installation or build.
+
 ### Handoff prompt
 
-Update [the phase handoff](../shared/HANDOFF.md) in a new phase-specific copy. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in [the acceptance register](../verification/ACCEPTANCE.csv). Never mark a row passed on the basis of this specification alone.
+Copy [the phase handoff](../shared/HANDOFF.md) to `development/handoffs/phase-04.md` and record observed evidence there. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in a working copy of [the acceptance register](../verification/ACCEPTANCE.csv) under development/. Never mark a row passed on the basis of this specification alone.
 
 [Previous](03-Inventory-and-scanning.md) · [Index](../START-HERE.md) · [Next](05-Sales-and-dispatch.md)

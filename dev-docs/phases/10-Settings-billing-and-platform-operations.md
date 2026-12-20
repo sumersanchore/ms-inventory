@@ -8,6 +8,8 @@
 
 [Requirements](../shared/PRODUCT.md) · [Engineering guide](../shared/ENGINEERING.md) · [Command and deployment rules](../shared/CONTRACTS.md) · [Test instructions](../verification/RUN.md)
 
+[Advanced master prompt](../MASTER-PROMPT.md) · [Root npm scripts and recovery](../shared/NPM-ARCHITECTURE.md)
+
 ## Full-stack implementation prompt
 
 Give a development agent the extracted folder, the repository and this entire file. Keep the implementation, review and handoff prompts separate so the reviewer sees actual changes.
@@ -19,7 +21,12 @@ Inspect the repository, previous phase handoff and tests first. Read START-HERE.
 shared/CONTRACTS.md and ENGINEERING sections 2–9. Use the screen IDs below as stable
 acceptance IDs. Compare existing code with the deliverables and implement missing work.
 
-Build the screens in apps/web and the operations handlers in shared server packages.
+Use one Next.js application, one root package.json and one package-lock.json.
+Use npm only. Install once at the project root with npm i. Run npm run dev for
+the single local origin, npm run build for the full release and npm start to
+serve it. No extra manifests or separate API processes. Keep public URLs stable.
+Build the UI in src/app with src/features/operations. Put the service code
+under src/server/services/operations and isolate SQL in server-side repositories.
 Use typed contracts, parameterized PostgreSQL and the existing single-origin API.
 Keep customer and staff access separate. No additional deployment or alternate datastore.
 For every screen wire the primary action to its real handler or query. Support
@@ -44,7 +51,22 @@ Label missing integrations and deferred downstream checks precisely.
 4. **Offline and sync** — Keep auth, payments, consent, account transfer, staff and export controls online. Cache only approved non-sensitive preferences. Pause outstanding entries on eligibility failure. Revalidate device, rules and tax data before resuming. A successor never inherits the former owner's pending queue automatically.
 5. **Verification** — Deliver one image digest, release and rollback evidence, scoped role checks, backup and restore evidence, synchronized stock reconciliations, supported browser matrix and remaining constraints. Never describe unimplemented integrations as live.
 
-Use `apps/web/app/api/v1` for HTTP transport, `packages/contracts/src/operations` for schemas and `packages/server/src/operations` for the handlers. Reuse the existing domain and database packages. Add feature code under `apps/web/src/features/operations` and tests under `tests/operations`. These paths are proposed for a new monorepo. Follow an equivalent existing layout where possible.
+### Source and release plan
+
+| Concern | Location or check |
+|---|---|
+| Browser screens | `src/app/` pages listed below and `src/features/operations/` |
+| Shared components | `src/components/` and browser-safe hooks |
+| HTTP and schemas | `src/app/api/v1/` and `src/validations/operations/` |
+| Business logic | `src/domain/operations/` and server-only `src/server/services/operations/` |
+| Database | `src/server/repositories/operations/` with `src/database/connection.ts` and versioned SQL in `src/database/migrations/` |
+| Offline behavior | `src/offline/` for authorized device data, outbox and replay. Apply the mode assigned to each screen. |
+| Test locations | `tests/unit/operations/`, `tests/db/operations/` and `tests/e2e/operations/` |
+| Release | Root `npm run verify` with an isolated database and browser. Test the same build via `npm start`. |
+
+**Suggested build sequence** — C03 → C04 → C05 → C01 → C02 → C06 → C07 → C08 → C09 → O01 → O02 → O03 → O04 → O05. Keep the original IDs and URLs. A returning ID points to a detail state. Related screens are conditional destinations. Restore source filters on Back.
+
+**Integration proof** — Replay a renewal callback without a second extension. Revoke a support grant during use. Confirm staff screens cannot open from customer sessions or offline caches.
 
 **Migration plan.** The 38-table baseline is applied once. Check the migration history before adding these relations or their equivalent columns and indexes: `company_settings`, `count_scope`, `export_job`, `invoice_series`, `notification_delivery`, `notification_rule`, `offer`, `owner_transfer`, `retention_hold`, `staff_audit`, `staff_identity`, `support_grant`, `tax_code_version`, `ticket`. These are follow-on requirements. Create missing objects incrementally with scoped keys, indexes, security policies and migration tests. Reuse any implemented earlier.
 
@@ -109,6 +131,8 @@ Summary  channel preview
 - **PostgreSQL** — `job`. Add `notification_rule`, `notification_delivery`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Require a verified target. Use a unique rule, episode and channel key so retries are safe. Reset episode only after the condition clears.
+- **Root source** — `src/app/app/c01-alerts/page.tsx`. Handler entry — `src/app/api/v1/settings/alerts/route.ts`.
+- **Next screens** — C02 Automation · A05 Home. Test a verified notification and open its business source.
 
 ### C02 Automation
 
@@ -130,6 +154,8 @@ Summary  run history
 - **PostgreSQL** — `job`, `audit_event`. Add `notification_rule`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Allow only explicit triggers and reminder or draft actions. Preview sample inputs and stop rules from writing stock.
+- **Root source** — `src/app/app/c02-rules/page.tsx`. Handler entry — `src/app/api/v1/settings/automation/route.ts`.
+- **Next screens** — C01 Notifications. Preview a reminder or draft action. No unattended stock posting.
 
 ### C03 Company and tax
 
@@ -151,6 +177,8 @@ Summary  local and interstate previews
 - **PostgreSQL** — `company`. Add `company_settings`, `tax_code_version`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Validate registration and effective dates, preview both tax modes and retain earlier snapshots. Flag affected pending documents for review.
+- **Root source** — `src/app/app/c03-tax/page.tsx`. Handler entry — `src/app/api/v1/settings/tax/route.ts`.
+- **Next screens** — C04 Document settings. Check registration and tax examples before previewing the invoice.
 
 ### C04 Document settings
 
@@ -172,6 +200,8 @@ Summary  paper preview
 - **PostgreSQL** — `doc_counter`. Add `invoice_series`, `company_settings`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Reserve one fiscal sequence per series. Prevent collisions across prefixes and preserve prior printed snapshots.
+- **Root source** — `src/app/app/c04-templates/page.tsx`. Handler entry — `src/app/api/v1/settings/documents/route.ts`.
+- **Next screens** — S06 Invoice. Preview numbering and print layout without consuming a live number.
 
 ### C05 Inventory settings
 
@@ -193,6 +223,8 @@ Summary  period lock
 - **PostgreSQL** — `company`. Add `company_settings`, `count_scope`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Check active counts, unfulfilled documents and local queue warnings. Revalidate old offline work against locks at sync.
+- **Root source** — `src/app/app/c05-preferences/page.tsx`. Handler entry — `src/app/api/v1/settings/inventory/route.ts`.
+- **Next screens** — A05 Home · I07 Physical count. Resolve counts and open obligations before changing inventory rules.
 
 ### C06 Account security
 
@@ -214,6 +246,8 @@ Summary  transfer wizard
 - **PostgreSQL** — `principal`, `company`, `device`. Add `owner_transfer`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Require fresh MFA and successor verification. Transfer ownership once, increment access epoch, revoke old sessions and review pending data separately.
+- **Root source** — `src/app/app/c06-security/page.tsx`. Handler entry — `src/app/api/v1/security/transfer/route.ts`.
+- **Next screens** — A02 Sign in and recovery. Verify the successor and revoke earlier owner sessions after transfer.
 
 ### C07 Plan and checkout
 
@@ -235,6 +269,8 @@ Summary  total and renewal
 - **PostgreSQL** — `subscription`, `payment_event`, `company`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Verify amount, currency, offer and organization. Use verified callbacks and provider reconciliation to derive write access. Do not trust a redirect.
+- **Root source** — `src/app/app/c07-checkout/page.tsx`. Handler entry — `src/app/api/v1/billing/checkout/route.ts`.
+- **Next screens** — A05 Home · C08 Data and audit. Reconcile provider confirmation before enabling writes. Preserve export access.
 
 ### C08 Data and audit
 
@@ -256,6 +292,8 @@ Summary  export and deletion section
 - **PostgreSQL** — `audit_event`. Add `export_job`, `retention_hold`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Use a scoped export manifest with short-lived access. Require reauthentication and a separate audited retention check for deletion requests.
+- **Root source** — `src/app/app/c08-audit/page.tsx`. Handler entry — `src/app/api/v1/data/exports/route.ts`.
+- **Next screens** — C09 Help and support. Review the export audit entry and raise support if needed.
 
 ### C09 Help and support
 
@@ -277,6 +315,8 @@ Summary  time-limited consent
 - **PostgreSQL** — `file_ref`. Add `ticket`, `support_grant`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Use scope-limited support consent, off by default. Verify ownership of evidence and provide immediate revocation.
+- **Root source** — `src/app/app/c09-help/page.tsx`. Handler entry — `src/app/api/v1/support/tickets/route.ts`.
+- **Next screens** — C09 current detail. View ticket history and revoke diagnostic access immediately.
 
 ### O01 Overview and companies
 
@@ -298,6 +338,8 @@ Summary  metadata drawer
 - **PostgreSQL** — `subscription`. Add `staff_identity`, `staff_audit`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Require staff MFA and metadata-only access via a restricted control-plane projection. Never expose the owner vault in staff sessions.
+- **Root source** — `src/app/staff/o01-companies/page.tsx`. Handler entry — `src/app/api/v1/staff/companies/route.ts`.
+- **Next screens** — O02 Subscription operations · O04 Support desk. Inspect authorized company metadata before support or billing review.
 
 ### O02 Subscription operations
 
@@ -319,6 +361,8 @@ Summary  reason drawer
 - **PostgreSQL** — `payment_event`, `subscription`. Add `staff_audit`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Check staff scope and provider state. Replaying a settled event must return the existing result without another refund or entitlement.
+- **Root source** — `src/app/staff/o02-billing/page.tsx`. Handler entry — `src/app/api/v1/staff/events/[id]/reconcile/route.ts`.
+- **Next screens** — O01 Overview and companies · O05 Health and audit. Check verified provider state and audit the reconciliation.
 
 ### O03 Offers
 
@@ -340,6 +384,8 @@ Summary  checkout simulator
 - **PostgreSQL** — No baseline relation required. Add `offer`, `staff_audit`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Validate eligibility and expiration at server time. Lock redemption cap and maintain applied price history.
+- **Root source** — `src/app/staff/o03-coupons/page.tsx`. Handler entry — `src/app/api/v1/staff/offers/route.ts`.
+- **Next screens** — O01 Overview and companies. Validate offer limits and inspect the effective subscription terms.
 
 ### O04 Support desk
 
@@ -361,6 +407,8 @@ Summary  consent banner and countdown
 - **PostgreSQL** — No baseline relation required. Add `ticket`, `support_grant`, `staff_audit`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Require active grant on each diagnostic request, stop access immediately on revocation and retain masked support history.
+- **Root source** — `src/app/staff/o04-support/page.tsx`. Handler entry — `src/app/api/v1/staff/tickets/[id]/reply/route.ts`.
+- **Next screens** — O01 Overview and companies · O05 Health and audit. Check live consent on every diagnostic read. Close access on expiry.
 
 ### O05 Health and audit
 
@@ -382,6 +430,8 @@ Summary  redacted event drawer
 - **PostgreSQL** — `job`. Add `staff_audit`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Check dedupe key, lease expiry and permitted job type. Retry only safe work. Preserve prior failure details with secrets removed.
+- **Root source** — `src/app/staff/o05-operations/page.tsx`. Handler entry — `src/app/api/v1/staff/jobs/[id]/retry/route.ts`.
+- **Next screens** — O05 current detail. Review the retry outcome and preserve original failure evidence.
 
 ## Acceptance and review
 
@@ -405,8 +455,12 @@ Report screen ID, reproduction steps, actual result, expected result and evidenc
 Fix defects, repeat the checks and explicitly identify untested behavior.
 ```
 
+### npm verification
+
+Use the root scripts once implemented. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:db` against the test environment. Use `npm run build` followed by `npm run test:e2e` on the built server. Run `npm run test:outbox` for shared queue regressions. The aggregate command `npm run verify` performs these checks in order. Never run schema changes during installation or build.
+
 ### Handoff prompt
 
-Update [the phase handoff](../shared/HANDOFF.md) in a new phase-specific copy. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in [the acceptance register](../verification/ACCEPTANCE.csv). Never mark a row passed on the basis of this specification alone.
+Copy [the phase handoff](../shared/HANDOFF.md) to `development/handoffs/phase-10.md` and record observed evidence there. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in a working copy of [the acceptance register](../verification/ACCEPTANCE.csv) under development/. Never mark a row passed on the basis of this specification alone.
 
 [Previous](09-Reports-and-analytics.md) · [Index](../START-HERE.md)

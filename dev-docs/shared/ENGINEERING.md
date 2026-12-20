@@ -1,8 +1,8 @@
 # Industrial Inventory SaaS — Full-stack development specification
 
-**One named customer admin · One monorepo · One application deployment · PostgreSQL · Offline entry and automatic sync**
+**One named customer admin · One root package.json · One application deployment · PostgreSQL · Offline entry and automatic sync**
 
-Version 1.0 | Engineering handoff | India pilot | 78 screens in 10 phases
+Version 2.0 | npm engineering handoff | India pilot | 78 screens in 10 phases
 
 [Product requirements](PRODUCT.md) · [Ten integrated phases](../START-HERE.md)
 
@@ -14,10 +14,12 @@ Use the offline modes in the integrated phase files. Temporary offline entries c
 
 **Engineering decisions in this guide.** Use an installable web app on trusted devices, one Node runtime, a single PostgreSQL database with tenant-scoped rows and a transactional sync stream. Design for a small industrial business now. Introduce additional infrastructure only when measured load requires it. Pricing and trial settings remain configurable. Validate GST and statutory numbering with the business before enabling live invoices.
 
+Use [the root npm contract](NPM-ARCHITECTURE.md) for the complete script template, release commands and existing project recovery. Run `npm i`, `npm run dev`, `npm run build` and `npm start` from the repository root. The full [master prompt](../MASTER-PROMPT.md) is the primary execution instruction.
+
 **Contents**
 
 1. Scope and decisions
-2. Runtime and monorepo
+2. Runtime and single npm package
 3. Screens, commands and ownership
 4. Offline UX and conflict resolution
 5. Sync and API contract
@@ -32,7 +34,7 @@ Use the offline modes in the integrated phase files. Temporary offline entries c
 14. Browser outbox module
 15. Verification and references
 
-## 2. Runtime and monorepo
+## 2. Runtime and single npm package
 
 ```text
 Phone / desktop • installable PWA
@@ -53,7 +55,7 @@ Ship one release for the customer admin, internal console, API and job code. Kee
 
 | Concern | Choice | Reason |
 |---|---|---|
-| Source | pnpm workspace, strict TypeScript, lockfile | Shared types and one build |
+| Source | Root package.json, npm, strict TypeScript, package-lock.json | Shared types and one build |
 | Web and API | Supported Next.js App Router, Node runtime, React, Tailwind | One authenticated origin, no separate backend deployment |
 | Database | PostgreSQL 17+, pg pool, parameterized SQL, versioned SQL migrations | Database constraints and predictable transactional control |
 | Validation | Zod discriminated commands, generated OpenAPI, decimal.js | A single contract for client, tests and server |
@@ -64,27 +66,40 @@ Ship one release for the customer admin, internal console, API and job code. Kee
 Pin supported runtime and framework versions in the lockfile and container digest. Use Node 24 LTS as an initial target if supported by the pinned release. Build a long-running service. Serverless request lifetimes and scale-to-zero would interrupt the poller.
 
 ```text
-industrial-inventory/
-  apps/web/
-    app/(public)/                  registration and online login
-    app/app/                       customer workspace
-    app/staff/                     separate staff guard, no offline cache
-    app/api/v1/                    routes, session, transport errors
-    app/offline/                   static boot page, no private HTML
-    public/manifest.webmanifest
-    src/sw/                        build-generated precache and fallback
-    src/client/                    forms, sync badge, local query hooks
-    instrumentation.ts             Node-only poller startup
-  packages/
-    contracts/                     commands, schemas, envelopes, errors
-    domain/                        stock, sales, purchasing, WIP, money rules
-    server/                        auth context, handlers, jobs, audit
-    db/                            migrations, repositories, pool, test fixtures
-    offline/                       vault, queue, replica, pump, schema upgrades
-    ui/                            reusable forms, tables, scan and status UI
-  tests/{db,e2e,sync,fixtures}/
-  ops/{Dockerfile,compose.yaml,restore.md,release.md}
-  pnpm-workspace.yaml  package.json  pnpm-lock.yaml
+ms-inventory/
+  package.json                  only maintained application manifest
+  package-lock.json             only project dependency lock
+  next.config.ts
+  tsconfig.json                 @/* maps to ./src/*
+  eslint.config.mjs
+  .env.example                  values omitted
+  Dockerfile
+  compose.yaml                  optional local infrastructure
+  src/
+    app/
+      layout.tsx
+      page.tsx                  entry or redirect
+      auth/                     /auth/* registration and sign-in
+      app/                      /app/* owner screens
+      staff/                    /staff/* separately authorized
+      offline/                  /offline static boot
+      api/v1/                   /api/v1/* route.ts
+    instrumentation.ts          guarded Node job loop
+    components/                 shell, editors, tables and controls
+    features/                   UI by business area
+    hooks/  providers/  lib/  types/  utils/
+    validations/                shared request and response schemas
+    domain/                     pure posting and costing policies
+    server/
+      auth/  services/  repositories/  jobs/  security/
+    database/
+      connection.ts  migrations/  seeds/
+    offline/                    shell source, queue, replica and sync
+  public/                       static assets and generated worker
+  scripts/                      npm entry points
+  tests/                        unit, db, e2e, sync and fixtures
+  dev-docs/                     this specification kit
+  development/                  handoffs, decisions and evidence
 ```
 
 **Dependency rules.** UI imports contracts, client-safe domain functions and offline storage. Keep pg, provider keys and secret material in server-only modules. HTTP routes authenticate, authorize, validate, call a handler and translate its result. Domain logic does not import Next.js or write SQL. All stock writes pass through one posting service. One pool client per transaction. Do not spread transactional calls across pool.query invocations. Server-rendered pages may call read services directly.
@@ -395,7 +410,7 @@ JSONB is appropriate for historical document display snapshots, validated type-s
 ### Release procedure
 
 1. Implement root scripts `lint`, `typecheck`, `test`, `test:db`, `test:e2e`, `build` and `db:migrate`. These are target commands for the future repo. Run fresh install and lockfile verification. Generate the worker asset manifest after the client build.
-2. Produce one immutable multi-stage image with Next standalone output, workspace traces, static assets, public worker, migrations and runner. Run as a non-root user. Bind the app to port 3000 behind an HTTPS proxy. Use the same image digest for a single pre-release migration invocation and the app start. No separate frontend deploy or API process.
+2. Produce one immutable multi-stage image with standard Next.js output for `npm start`, runtime dependencies, static assets, public worker, migrations and runner. Run as a non-root user. Bind the app to port 3000 behind an HTTPS proxy. Use the same image digest for a single pre-release migration invocation and the app start. No separate frontend deploy or API process.
 3. Provide runtime secrets through the deployment secret store. Examples include DATABASE_URL, SESSION_SECRET, AUTH_ISSUER, AUTH_CLIENT_SECRET, BILLING_WEBHOOK_SECRET and storage credentials. Supply MIGRATION_DATABASE_URL only to the migration step. Keep public config limited to non-secret origin, build ID and display settings.
 4. Apply backward-compatible SQL under a migration lock. Verify checksum and release metadata. Create new fields → deploy dual-read code → backfill in small batches → switch writers → verify → retire old fields only after the offline compatibility window. Keep readers for current and previous command versions through the supported lease. Never edit a released migration.
 5. Start the Node process. Register the bounded job loop once in Node instrumentation behind runtime and environment guards. The loop is replaceable, survives restarts via durable rows and can run safely in more than one replica. Use a tenant-aware scheduler supplied by the trusted control plane. Never disable RLS just to search for jobs.
@@ -423,7 +438,7 @@ For jobs, claim a few due rows with FOR UPDATE SKIP LOCKED, set lease token and 
 
 | Milestone | Deliverable | Exit check |
 |---|---|---|
-| 0 | Workspace, CI, image, migrations, test company, route guards | One fresh checkout can start web and API together. Wrong tenant sees no rows |
+| 0 | Single npm package, CI, image, migrations, test company, route guards | One fresh checkout can start UI and API together. Wrong tenant sees no rows |
 | 1 | A, M and inventory vertical slice with offline shell | Device enrollment, catalog, opening, receipt, issue, restart, conflict and reconciliation |
 | 2 | I, P and S | Transfers, count freeze, tracked stock, partial deliveries, returns, atomic dispatch and invoice |
 | 3 | F and financial review | Correct balances, partial payments, reversals, tax snapshots and refund limits |
@@ -441,7 +456,8 @@ Read this guide and the ten phase files. Inspect existing code and tests before 
 Treat this guide as authoritative for offline behavior, PostgreSQL and deployment.
 Keep screen IDs and business workflows from the product requirements.
 
-Build a modular monolith in one pnpm monorepo. Ship the customer app, internal
+Use one root package.json and one package-lock.json. Use npm i and npm run build.
+Ship the customer app, internal
 staff console, /api/v1 backend and durable job runner in one Node image.
 Use PostgreSQL for canonical state and IndexedDB for encrypted pending commands.
 No second frontend or API deployment. No direct client database access.
@@ -499,7 +515,7 @@ Preserve working behavior while moving to the next milestone.
 
 ## 12. PostgreSQL migration — 001_core.sql
 
-Copy only this section's SQL fence to `packages/db/migrations/001_core.sql`. Run once in a fresh PostgreSQL 17+ database as the migration owner. It creates the inv schema and supplies no public application grants. Use a disposable database first. The table set is a starting migration for core storage. Follow-on migrations, authorization and workflow handlers in sections 7 and 8 are required.
+For a new project only, place this SQL at `src/database/migrations/001_core.sql`. Run once in a fresh PostgreSQL 17+ database as the migration owner. It creates the inv schema and supplies no public application grants. Use a disposable database first. The table set is a starting migration for core storage. Follow-on migrations, authorization and workflow handlers in sections 7 and 8 are required.
 
 
 ```sql
@@ -948,7 +964,7 @@ REVOKE EXECUTE ON FUNCTION inv.quick_v1(uuid,uuid,uuid,text,uuid,uuid,numeric,nu
 
 ## 14. Browser outbox reference — offline.mjs
 
-Copy to `packages/offline/src/offline.mjs` or port to strict TypeScript. The example persists encrypted command bodies and replies, keeps visible queue metadata minimal and supports dependency checks and one drain at a time. Use a real enrolled device key. The calling app must provide secure unlock, command validation, server transport, snapshot and pull, retry timer, local drafts, migrations, lease enforcement and the browser fallback described earlier. The demo reads the small outbox into memory. Use bounded cursors and compact settled records once safe. Keep tombstones or an applied-ID index while children reference parents.
+Copy to `src/offline/offline.mjs` or port to strict TypeScript. The example persists encrypted command bodies and replies, keeps visible queue metadata minimal and supports dependency checks and one drain at a time. Use a real enrolled device key. The calling app must provide secure unlock, command validation, server transport, snapshot and pull, retry timer, local drafts, migrations, lease enforcement and the browser fallback described earlier. The demo reads the small outbox into memory. Use bounded cursors and compact settled records once safe. Keep tombstones or an applied-ID index while children reference parents.
 
 The send adapter receives one command and returns its individual result, including the matching id. Map 401, account suspension, unsupported versions and security failures to a paused error. Map definitive business conflicts and rejections to explicit results. Map temporary errors to retry. Bind the adapter to the correct registered device and current authenticated vault, never to a company supplied by form data.
 

@@ -2,21 +2,46 @@
 
 ## Single release boundary
 
-Use a Next.js App Router project under apps/web and a single deployment pipeline. The admin, staff and API are routes in this app. All routes call the same domain services for their transactions. A long-lived Node instance runs a bounded poller. Give the poller a singleton startup guard in each process and distributed job leases in PostgreSQL. The database is persistent infrastructure with an independent recovery lifecycle.
+Use the [root npm contract](NPM-ARCHITECTURE.md). One Next.js project serves the customer UI, staff console, API and a bounded Node job loop. Put all dependencies and scripts in the root `package.json` and commit the root `package-lock.json`. Start the job loop once per eligible server process. Use durable leases so replicas cannot double-process the same job.
 
 ```text
-apps/web                Next.js owner, staff, public and /api/v1 routes
-packages/ui             accessible shell, tables, forms, scan and sync states
-packages/contracts      typed unions, shape validation, OpenAPI assets
-packages/domain         pure inventory, money and conversion rules
-packages/server         sessions, command registry, permissions, jobs
-packages/db             pool, checksummed SQL migrations, scoped repositories
-packages/offline        encrypted IDB, replica, outbox, schema migration
-tests                   browser, integration and contract fixtures
-ops                     one image definition, runtime config, migration runner
+ms-inventory/
+  package.json                  only maintained application manifest
+  package-lock.json             only project dependency lock
+  next.config.ts
+  tsconfig.json                 @/* maps to ./src/*
+  eslint.config.mjs
+  .env.example                  values omitted
+  Dockerfile
+  compose.yaml                  optional local infrastructure
+  src/
+    app/
+      layout.tsx
+      page.tsx                  entry or redirect
+      auth/                     /auth/* registration and sign-in
+      app/                      /app/* owner screens
+      staff/                    /staff/* separately authorized
+      offline/                  /offline static boot
+      api/v1/                   /api/v1/* route.ts
+    instrumentation.ts          guarded Node job loop
+    components/                 shell, editors, tables and controls
+    features/                   UI by business area
+    hooks/  providers/  lib/  types/  utils/
+    validations/                shared request and response schemas
+    domain/                     pure posting and costing policies
+    server/
+      auth/  services/  repositories/  jobs/  security/
+    database/
+      connection.ts  migrations/  seeds/
+    offline/                    shell source, queue, replica and sync
+  public/                       static assets and generated worker
+  scripts/                      npm entry points
+  tests/                        unit, db, e2e, sync and fixtures
+  dev-docs/                     this specification kit
+  development/                  handoffs, decisions and evidence
 ```
 
-Keep shared package imports one-way. Browser imports UI, offline, contracts and client-safe domain functions. Routes call server services. Services use the database package. Never import pg, a provider secret or staff authorization decisions into browser code. Prefer one server-side command handler for both immediate online execution and later offline replay.
+Keep module imports one-way. Browser imports UI, offline, contracts and client-safe domain functions. Routes call server services. Services use the database module. Never import pg, a provider secret or staff authorization decisions into browser code. Prefer one server-side command handler for both immediate online execution and later offline replay.
 
 ## Transport rules
 
@@ -48,8 +73,8 @@ For phase JSON samples, values beginning with $ are fixture substitutions. Use t
 
 ## One-image release checklist
 
-1. Define pnpm workspace scripts for install with frozen lockfile, type checking, lint, migration tests, browser tests, build and migration. Require all checks in CI. Generate the offline asset manifest for the final build.
-2. Build one non-root standalone Node image. Include workspace dependency traces, static assets, service worker and SQL runner. Inject runtime secrets through the platform secret store. Expose only the HTTPS application via a single proxy.
+1. Run `npm ci` from the project root and use `npm run verify` with an isolated test database and browser. Require all checks in CI. Generate the offline asset manifest for the final build.
+2. Build one non-root Node image for `npm start`. Include the Next.js build, runtime dependencies, static assets, service worker and SQL runner. Inject runtime secrets through the platform secret store. Expose only the HTTPS application via a single proxy.
 3. Run the image once in migration mode under a release lock with migration-only credentials. Apply additive changes. Never run destructive schema changes at each app startup.
 4. Start the same image digest in application mode with least privilege. Use one process, private pooled PostgreSQL, health endpoints and gracefully drained leases. Set a pool size with room for migrations and monitoring.
 5. Verify a real receipt, replay, cross-company rejection, offline reload, retry and sync on a canary account. Reconcile stock. Roll back to the previous compatible digest when a gate fails. Retain the pending queue and compatible schema.

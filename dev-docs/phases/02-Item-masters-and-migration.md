@@ -8,6 +8,8 @@
 
 [Requirements](../shared/PRODUCT.md) · [Engineering guide](../shared/ENGINEERING.md) · [Command and deployment rules](../shared/CONTRACTS.md) · [Test instructions](../verification/RUN.md)
 
+[Advanced master prompt](../MASTER-PROMPT.md) · [Root npm scripts and recovery](../shared/NPM-ARCHITECTURE.md)
+
 ## Full-stack implementation prompt
 
 Give a development agent the extracted folder, the repository and this entire file. Keep the implementation, review and handoff prompts separate so the reviewer sees actual changes.
@@ -19,7 +21,12 @@ Inspect the repository, previous phase handoff and tests first. Read START-HERE.
 shared/CONTRACTS.md and ENGINEERING sections 2–9. Use the screen IDs below as stable
 acceptance IDs. Compare existing code with the deliverables and implement missing work.
 
-Build the screens in apps/web and the catalog handlers in shared server packages.
+Use one Next.js application, one root package.json and one package-lock.json.
+Use npm only. Install once at the project root with npm i. Run npm run dev for
+the single local origin, npm run build for the full release and npm start to
+serve it. No extra manifests or separate API processes. Keep public URLs stable.
+Build the UI in src/app with src/features/catalog. Put the service code
+under src/server/services/catalog and isolate SQL in server-side repositories.
 Use typed contracts, parameterized PostgreSQL and the existing single-origin API.
 Keep customer and staff access separate. No additional deployment or alternate datastore.
 For every screen wire the primary action to its real handler or query. Support
@@ -44,7 +51,22 @@ Label missing integrations and deferred downstream checks precisely.
 4. **Offline and sync** — Replicate item, unit, conversion, warehouse, barcode and permitted party fields. Write provisional creates first. Dependents reference their command IDs. Handle a normalized SKU collision by explicit owner selection and new replacement commands, preserving evidence. Large imports and opening approval are online.
 5. **Verification** — Hand 03 an item, stock key, base unit, two warehouse locations, starting balances, registry of provisional IDs and an independently callable posting service.
 
-Use `apps/web/app/api/v1` for HTTP transport, `packages/contracts/src/catalog` for schemas and `packages/server/src/catalog` for the handlers. Reuse the existing domain and database packages. Add feature code under `apps/web/src/features/catalog` and tests under `tests/catalog`. These paths are proposed for a new monorepo. Follow an equivalent existing layout where possible.
+### Source and release plan
+
+| Concern | Location or check |
+|---|---|
+| Browser screens | `src/app/` pages listed below and `src/features/catalog/` |
+| Shared components | `src/components/` and browser-safe hooks |
+| HTTP and schemas | `src/app/api/v1/` and `src/validations/catalog/` |
+| Business logic | `src/domain/catalog/` and server-only `src/server/services/catalog/` |
+| Database | `src/server/repositories/catalog/` with `src/database/connection.ts` and versioned SQL in `src/database/migrations/` |
+| Offline behavior | `src/offline/` for authorized device data, outbox and replay. Apply the mode assigned to each screen. |
+| Test locations | `tests/unit/catalog/`, `tests/db/catalog/` and `tests/e2e/catalog/` |
+| Release | Root `npm run verify` with an isolated database and browser. Test the same build via `npm start`. |
+
+**Suggested build sequence** — M07 → M06 → M04 → M05 → M01 → M02 → M03 → M08 → M09 → M10 → M11 → M12. Keep the original IDs and URLs. A returning ID points to a detail state. Related screens are conditional destinations. Restore source filters on Back.
+
+**Integration proof** — Import 100 rods at 14.8 kg and ₹60 per kg. The second submission must leave 1,480 kg worth ₹88,800. Support inline creation of a base unit while defining the item.
 
 **Migration plan.** The 38-table baseline is applied once. Check the migration history before adding these relations or their equivalent columns and indexes: `attribute_def`, `brand`, `category`, `import_batch`, `import_row`, `item_profile`, `party_address`, `price_tier`, `reorder_rule`, `variant_group`. These are follow-on requirements. Create missing objects incrementally with scoped keys, indexes, security policies and migration tests. Reuse any implemented earlier.
 
@@ -123,6 +145,8 @@ Summary  optional specifications
 - **PostgreSQL** — `item`, `stock_key`, `item_cost`, `barcode`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Create provisional SKU by UUID. Match normalized SKU and barcode on sync. Hold child transactions on collision. Edit existing items online with a version check.
+- **Root source** — `src/app/app/m01-item/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — M02 Item purchasing and pricing · M06 Units and conversion · I01 Stock explorer. Create the SKU with a base unit, then add rates and conversions.
 
 ### M02 Item purchasing and pricing
 
@@ -144,6 +168,8 @@ Summary  warehouse thresholds
 - **PostgreSQL** — `item`. Add `item_profile`, `reorder_rule`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Validate INR values and location thresholds. Bump item version when rates change. Existing invoice snapshots stay unchanged.
+- **Root source** — `src/app/app/m02-rates/page.tsx`. Handler entry — `src/app/api/v1/items/[id]/rates/route.ts`.
+- **Next screens** — M01 Item · I09 Replenishment. Return to the item with a clear reorder trigger and target.
 
 ### M03 Groups and variants
 
@@ -165,6 +191,8 @@ Summary  duplicate summary
 - **PostgreSQL** — `item`. Add `variant_group`, `item_profile`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Hash sorted attribute pairs into a stable variant signature. Preview missing units, duplicate names and limits. Generate the chosen combinations in one transaction.
+- **Root source** — `src/app/app/m03-variants/page.tsx`. Handler entry — `src/app/api/v1/variants/route.ts`.
+- **Next screens** — M01 Item. Generate selected combinations and open a new variant.
 
 ### M04 Categories and brands
 
@@ -186,6 +214,8 @@ Summary  inline editor
 - **PostgreSQL** — `item`. Add `category`, `brand`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Check ancestor path and dependent records before a change. Archive referenced nodes and return the dependent item count.
+- **Root source** — `src/app/app/m04-taxonomy/page.tsx`. Handler entry — `src/app/api/v1/catalog/nodes/[id]/route.ts`.
+- **Next screens** — M05 Specifications · M01 Item. Assign custom specifications to a category or return to the item.
 
 ### M05 Specifications
 
@@ -207,6 +237,8 @@ Summary  sample item
 - **PostgreSQL** — `item`. Add `attribute_def`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Version the allowed values and validate sample attributes. Report nonconforming SKUs before enforcing a newly required field.
+- **Root source** — `src/app/app/m05-attributes/page.tsx`. Handler entry — `src/app/api/v1/categories/[id]/fields/route.ts`.
+- **Next screens** — M01 Item. Preview category-specific fields on the item form.
 
 ### M06 Units and conversion
 
@@ -228,6 +260,8 @@ Summary  test calculator
 - **PostgreSQL** — `unit`, `item_unit`, `item`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Reject conversion cycles and fractional serials. Bump the parent version. Freeze the base unit after movement. Historical lines retain their rates.
+- **Root source** — `src/app/app/m06-units/page.tsx`. Handler entry — `src/app/api/v1/items/[id]/units/route.ts`.
+- **Next screens** — M01 Item · M12 Opening balances. Test fixed conversion or actual weight before opening stock.
 
 ### M07 Warehouse and bin
 
@@ -249,6 +283,8 @@ Summary  bin inspector
 - **PostgreSQL** — `warehouse`, `location`, `balance`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Generate a sellable location even without bins. Keep hold and transit distinct. Check subscription and open transfers before removing a warehouse.
+- **Root source** — `src/app/app/m07-locations/page.tsx`. Handler entry — `src/app/api/v1/locations/route.ts`.
+- **Next screens** — M12 Opening balances · I05 Transfer. Review the new warehouse or bin before opening or transferring stock.
 
 ### M08 Contacts
 
@@ -270,6 +306,8 @@ Summary  terms and balances
 - **PostgreSQL** — `party`. Add `party_address`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Use provisional ID and explicit roles. Suggest tax ID matches without auto-merging. Restrict edits and credit terms to online review.
+- **Root source** — `src/app/app/m08-parties/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — P01 Purchase order · S02 Sales order. Return to the unsaved purchase or sale with the contact selected.
 
 ### M09 Price list
 
@@ -291,6 +329,8 @@ Summary  test order
 - **PostgreSQL** — `party`, `item_unit`. Add `price_tier`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Reject overlapping equivalent tiers. Resolve valid party, date, unit and minimum quantity deterministically and snapshot the applied price.
+- **Root source** — `src/app/app/m09-prices/page.tsx`. Handler entry — `src/app/api/v1/price-lists/publish/route.ts`.
+- **Next screens** — M08 Contacts · S01 Quotation · P01 Purchase order. Check the winning quantity tier in a quotation or purchase.
 
 ### M10 Employee and department
 
@@ -312,6 +352,8 @@ Summary  outstanding tools
 - **PostgreSQL** — `employee`, `checkout`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Keep staff records independent of the authentication directory. Disable only after all custody items return.
+- **Root source** — `src/app/app/m10-people/page.tsx`. Handler entry — `src/app/api/v1/employees/[id]/route.ts`.
+- **Next screens** — T02 Tool issue. Select an employee for custody without issuing a login.
 
 ### M11 Import wizard
 
@@ -333,6 +375,8 @@ Summary  error file
 - **PostgreSQL** — `job`. Add `import_batch`, `import_row`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Parse into staging with row and column diagnostics. Confirm against the reviewed file digest and mapping version. Return the original batch for a repeated key.
+- **Root source** — `src/app/app/m11-import/page.tsx`. Handler entry — `src/app/api/v1/imports/route.ts`.
+- **Next screens** — M12 Opening balances · M01 Item. Fix duplicate codes before confirming the opening batch.
 
 ### M12 Opening balances
 
@@ -354,6 +398,8 @@ Summary  stock and dues totals
 - **PostgreSQL** — `document`, `doc_line`, `movement`, `balance`, `item_cost`, `open_amount`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Reconcile typed quantities, values and dues separately. Guard each opening row against replay. Correct with linked compensating records.
+- **Root source** — `src/app/app/m12-opening/page.tsx`. Handler entry — `src/app/api/v1/openings/route.ts`.
+- **Next screens** — I01 Stock explorer · I02 Ledger. Compare the opening quantity and value with the ledger.
 
 ## Acceptance and review
 
@@ -377,8 +423,12 @@ Report screen ID, reproduction steps, actual result, expected result and evidenc
 Fix defects, repeat the checks and explicitly identify untested behavior.
 ```
 
+### npm verification
+
+Use the root scripts once implemented. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:db` against the test environment. Use `npm run build` followed by `npm run test:e2e` on the built server. Run `npm run test:outbox` for shared queue regressions. The aggregate command `npm run verify` performs these checks in order. Never run schema changes during installation or build.
+
 ### Handoff prompt
 
-Update [the phase handoff](../shared/HANDOFF.md) in a new phase-specific copy. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in [the acceptance register](../verification/ACCEPTANCE.csv). Never mark a row passed on the basis of this specification alone.
+Copy [the phase handoff](../shared/HANDOFF.md) to `development/handoffs/phase-02.md` and record observed evidence there. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in a working copy of [the acceptance register](../verification/ACCEPTANCE.csv) under development/. Never mark a row passed on the basis of this specification alone.
 
 [Previous](01-Foundation-and-onboarding.md) · [Index](../START-HERE.md) · [Next](03-Inventory-and-scanning.md)

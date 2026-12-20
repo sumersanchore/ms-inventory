@@ -8,6 +8,8 @@
 
 [Requirements](../shared/PRODUCT.md) · [Engineering guide](../shared/ENGINEERING.md) · [Command and deployment rules](../shared/CONTRACTS.md) · [Test instructions](../verification/RUN.md)
 
+[Advanced master prompt](../MASTER-PROMPT.md) · [Root npm scripts and recovery](../shared/NPM-ARCHITECTURE.md)
+
 ## Full-stack implementation prompt
 
 Give a development agent the extracted folder, the repository and this entire file. Keep the implementation, review and handoff prompts separate so the reviewer sees actual changes.
@@ -19,7 +21,12 @@ Inspect the repository, previous phase handoff and tests first. Read START-HERE.
 shared/CONTRACTS.md and ENGINEERING sections 2–9. Use the screen IDs below as stable
 acceptance IDs. Compare existing code with the deliverables and implement missing work.
 
-Build the screens in apps/web and the reports handlers in shared server packages.
+Use one Next.js application, one root package.json and one package-lock.json.
+Use npm only. Install once at the project root with npm i. Run npm run dev for
+the single local origin, npm run build for the full release and npm start to
+serve it. No extra manifests or separate API processes. Keep public URLs stable.
+Build the UI in src/app with src/features/reports. Put the service code
+under src/server/services/reports and isolate SQL in server-side repositories.
 Use typed contracts, parameterized PostgreSQL and the existing single-origin API.
 Keep customer and staff access separate. No additional deployment or alternate datastore.
 For every screen wire the primary action to its real handler or query. Support
@@ -44,7 +51,22 @@ Label missing integrations and deferred downstream checks precisely.
 4. **Offline and sync** — A cached report includes scope, cutoff, generation, revision and query fingerprint. Preserve the last confirmed copy while refreshing. Exclude local projections from official totals. On logout lock the cached result. New exports are online only.
 5. **Verification** — Add explain plans for 10,000 SKUs and latency measurements to the release log. Test cancelled exports, revoked access and regeneration of expired links.
 
-Use `apps/web/app/api/v1` for HTTP transport, `packages/contracts/src/reports` for schemas and `packages/server/src/reports` for the handlers. Reuse the existing domain and database packages. Add feature code under `apps/web/src/features/reports` and tests under `tests/reports`. These paths are proposed for a new monorepo. Follow an equivalent existing layout where possible.
+### Source and release plan
+
+| Concern | Location or check |
+|---|---|
+| Browser screens | `src/app/` pages listed below and `src/features/reports/` |
+| Shared components | `src/components/` and browser-safe hooks |
+| HTTP and schemas | `src/app/api/v1/` and `src/validations/reports/` |
+| Business logic | `src/domain/reports/` and server-only `src/server/services/reports/` |
+| Database | `src/server/repositories/reports/` with `src/database/connection.ts` and versioned SQL in `src/database/migrations/` |
+| Offline behavior | `src/offline/` for authorized device data, outbox and replay. Apply the mode assigned to each screen. |
+| Test locations | `tests/unit/reports/`, `tests/db/reports/` and `tests/e2e/reports/` |
+| Release | Root `npm run verify` with an isolated database and browser. Test the same build via `npm start`. |
+
+**Suggested build sequence** — R01 → R02 → R03 → R04 → R05 → R06. Keep the original IDs and URLs. A returning ID points to a detail state. Related screens are conditional destinations. Restore source filters on Back.
+
+**Integration proof** — Trace a shortage to its ledger and original receipt. Back preserves filters and scroll. Export the same scope with timestamp. Never add kg and pieces together.
 
 **Migration plan.** The 38-table baseline is applied once. Check the migration history before adding these relations or their equivalent columns and indexes: `export_job`, `genealogy`, `reorder_rule`, `saved_report`. These are follow-on requirements. Create missing objects incrementally with scoped keys, indexes, security policies and migration tests. Reuse any implemented earlier.
 
@@ -111,6 +133,8 @@ Summary  recent exports
 - **PostgreSQL** — `job`. Add `saved_report`, `export_job`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Show cached results with coverage bounds. Issue an export online from a stable scope, revision, locale and filters. Reauthorize download.
+- **Root source** — `src/app/app/r01-reports/page.tsx`. Handler entry — `src/app/api/v1/reports/route.ts` and `src/app/api/v1/exports/route.ts`.
+- **Next screens** — R02 Stock and valuation · R03 Ageing and demand · R04 Trade and margin · R05 Factory and custody · R06 Trace and exceptions. Choose a report and retain filters across drill-downs.
 
 ### R02 Stock and valuation
 
@@ -132,6 +156,8 @@ Summary  custody totals
 - **PostgreSQL** — `movement`, `item_cost`, `balance`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Use item average at the requested cutoff. Aggregate unlike units only by value. Identify ownership separately from physical location.
+- **Root source** — `src/app/app/r02-value/page.tsx`. Handler entry — `src/app/api/v1/reports/valuation/route.ts`.
+- **Next screens** — I01 Stock explorer · I02 Ledger. Trace a valuation to one item and the underlying postings.
 
 ### R03 Ageing and demand
 
@@ -153,6 +179,8 @@ Summary  shortage list
 - **PostgreSQL** — `movement`, `line_link`. Add `reorder_rule`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Age by receipt layers for analysis, excluding internal relocations from age reset. Show demand and idle days without changing the valuation method.
+- **Root source** — `src/app/app/r03-demand/page.tsx`. Handler entry — `src/app/api/v1/reports/ageing/route.ts`.
+- **Next screens** — I09 Replenishment · I01 Stock explorer. Review idle stock or open the replenishment calculation.
 
 ### R04 Trade and margin
 
@@ -174,6 +202,8 @@ Summary  party summary
 - **PostgreSQL** — `document`, `doc_line`, `movement`, `line_link`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Aggregate revenue and matched dispatch cost separately before joining. Exclude tax and deduct linked returns. Zero sales has undefined percentage margin.
+- **Root source** — `src/app/app/r04-margin/page.tsx`. Handler entry — `src/app/api/v1/reports/trade/route.ts`.
+- **Next screens** — F03 Party statement · S06 Invoice · P04 Purchase bill. Inspect the party and source transaction behind a margin or outstanding amount.
 
 ### R05 Factory and custody
 
@@ -195,6 +225,8 @@ Summary  exceptions
 - **PostgreSQL** — `production_run`, `wip_entry`, `processing_return`, `checkout`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Show WIP value beside unconsumed custody by unit. Include overdue returns and original document IDs. Avoid multiplying joined input rows.
+- **Root source** — `src/app/app/r05-factory/page.tsx`. Handler entry — `src/app/api/v1/reports/factory/route.ts`.
+- **Next screens** — W02 Work order · J03 Pending and settlement · T03 Return and damage. Separate job cost, vendor custody and overdue tools.
 
 ### R06 Trace and exceptions
 
@@ -216,6 +248,8 @@ Summary  event timeline
 - **PostgreSQL** — `movement`, `stock_key`, `audit_event`. Add `genealogy`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Return authorized exception summaries and source IDs. Offline results omit private audit details. Link recalls to an online review.
+- **Root source** — `src/app/app/r06-exceptions/page.tsx`. Handler entry — `src/app/api/v1/reports/exceptions/route.ts`.
+- **Next screens** — I08 Lot and serial trace · C08 Data and audit. Trace the affected key or inspect an authorized audit record.
 
 ## Acceptance and review
 
@@ -239,8 +273,12 @@ Report screen ID, reproduction steps, actual result, expected result and evidenc
 Fix defects, repeat the checks and explicitly identify untested behavior.
 ```
 
+### npm verification
+
+Use the root scripts once implemented. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:db` against the test environment. Use `npm run build` followed by `npm run test:e2e` on the built server. Run `npm run test:outbox` for shared queue regressions. The aggregate command `npm run verify` performs these checks in order. Never run schema changes during installation or build.
+
 ### Handoff prompt
 
-Update [the phase handoff](../shared/HANDOFF.md) in a new phase-specific copy. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in [the acceptance register](../verification/ACCEPTANCE.csv). Never mark a row passed on the basis of this specification alone.
+Copy [the phase handoff](../shared/HANDOFF.md) to `development/handoffs/phase-09.md` and record observed evidence there. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in a working copy of [the acceptance register](../verification/ACCEPTANCE.csv) under development/. Never mark a row passed on the basis of this specification alone.
 
 [Previous](08-Job-work-and-tools.md) · [Index](../START-HERE.md) · [Next](10-Settings-billing-and-platform-operations.md)
