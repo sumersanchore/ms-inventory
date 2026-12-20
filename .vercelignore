@@ -1,0 +1,23 @@
+# Secrets & local state
+.env
+.env.*
+!.env.example
+.pgdata
+.backups
+.tools
+
+# Local build & test artifacts
+.next
+out
+dist
+coverage
+playwright-report
+test-results
+*.log
+*.tsbuildinfo
+
+# Docs & test suites not needed at Vercel build/runtime
+dev-docs
+development
+tests
+

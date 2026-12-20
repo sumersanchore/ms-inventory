@@ -73,13 +73,15 @@ writeFileSync(
 
 if (production) {
   const standalone = path.join(webDir, ".next", "standalone");
-  for (const file of readdirSync(standalone).filter((name) => /^\.env(?:\.|$)/.test(name))) {
-    rmSync(path.join(standalone, file));
+  if (existsSync(standalone)) {
+    for (const file of readdirSync(standalone).filter((name) => /^\.env(?:\.|$)/.test(name))) {
+      rmSync(path.join(standalone, file));
+    }
+    cpSync(nextStaticDir, path.join(standalone, ".next", "static"), { recursive: true });
+    cpSync(publicDir, path.join(standalone, "public"), { recursive: true });
+    cpSync(path.join(webDir, "src/database/migrations"), path.join(standalone, "src/database/migrations"), { recursive: true });
+    cpSync(path.join(webDir, "dist/db-cli.cjs"), path.join(standalone, "db-cli.cjs"));
   }
-  cpSync(nextStaticDir, path.join(standalone, ".next", "static"), { recursive: true });
-  cpSync(publicDir, path.join(standalone, "public"), { recursive: true });
-  cpSync(path.join(webDir, "src/database/migrations"), path.join(standalone, "src/database/migrations"), { recursive: true });
-  cpSync(path.join(webDir, "dist/db-cli.cjs"), path.join(standalone, "db-cli.cjs"));
 }
 console.log(`Built service worker public/sw.js (version=${versionHash}, assets=${staticAllowlist.length})`);
 

@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
+const isVercel = process.env.VERCEL === "1";
+
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(isVercel ? {} : { output: "standalone" }),
+  outputFileTracingIncludes: {
+    "/api/v1/ready": ["./src/database/migrations/*.sql"],
+  },
   outputFileTracingExcludes: {
     "/*": ["./.env*", "./.tools/**", "./.pgdata/**", "./.backups/**", "./development/**", "./dev-docs/**", "./tests/**"],
   },

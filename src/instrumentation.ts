@@ -15,7 +15,7 @@ export async function register(): Promise<void> {
   }
 
   startJobPoller({
-    enabled: config.env.JOB_POLLER_ENABLED,
+    enabled: config.env.JOB_POLLER_ENABLED && process.env.VERCEL !== "1",
     intervalMs: config.env.JOB_POLLER_INTERVAL_MS,
     logger,
     onTick: async () => {
