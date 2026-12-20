@@ -1,5 +1,7 @@
 # PostgreSQL design and migration plan
 
+Additive migration 013 introduces a restricted owner verification resend broker. It updates the existing challenge atomically using an active session and a 60-second cooldown. No table shapes or prior migration files change.
+
 Active migrations live in `src/database/migrations`. The checksummed runner tracks both historical 005 files without rewriting SQL. Release 010 adds broker-owner RLS policies, restores the restricted identity grants and removes staff-plane grants from the owner runtime role. Disposable PostgreSQL tests check migration reapplication and forced RLS. See the [handoff](handoffs/phase-01.md) for recovery and validation limits.
 
 

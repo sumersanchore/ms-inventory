@@ -42,16 +42,16 @@ export default function JobWorkInwardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader screenId="J02" title="Job work inward receipt" subtitle="Account for processed output equivalents, unused returns, scrap, and approved loss separately." offlineMode="Queue" />
-      <form onSubmit={submit} className="grid gap-4 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-2">
-        <select required value={outwardDocId} onChange={(e) => setOutwardDocId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{orders.map((o) => <option key={o.doc_id} value={o.doc_id}>{o.number} · {o.processor_name} (Pending {formatQtyDisplay(o.pending_qty)})</option>)}</select>
-        <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-        <div><label className="block text-[13px] font-medium">Processed input equiv.</label><input type="number" step="0.01" min="0" value={processedEq} onChange={(e) => setProcessedEq(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" /></div>
-        <div><label className="block text-[13px] font-medium">Unused returned</label><input type="number" step="0.01" min="0" value={unused} onChange={(e) => setUnused(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" /></div>
-        <div><label className="block text-[13px] font-medium">Scrap</label><input type="number" step="0.01" min="0" value={scrap} onChange={(e) => setScrap(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" /></div>
-        <div><label className="block text-[13px] font-medium">Process loss</label><input type="number" step="0.01" min="0" value={loss} onChange={(e) => setLoss(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" /></div>
-        <div className="sm:col-span-2 flex justify-end"><button type="submit" disabled={!outwardDocId} className="h-10 rounded-[6px] bg-[#0859B6] px-5 text-[13px] font-medium text-white">Receive material</button></div>
+      <form onSubmit={submit} className="grid gap-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-2">
+        <select required value={outwardDocId} onChange={(e) => setOutwardDocId(e.target.value)} className="ds-control text-[14px]">{orders.map((o) => <option key={o.doc_id} value={o.doc_id}>{o.number} · {o.processor_name} (Pending {formatQtyDisplay(o.pending_qty)})</option>)}</select>
+        <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="ds-control text-[14px]">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
+        <div><label className="block text-[13px] font-bold text-[#0F172A]">Processed input equiv.</label><input type="number" step="0.01" min="0" value={processedEq} onChange={(e) => setProcessedEq(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#0F172A]">Unused returned</label><input type="number" step="0.01" min="0" value={unused} onChange={(e) => setUnused(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#0F172A]">Scrap</label><input type="number" step="0.01" min="0" value={scrap} onChange={(e) => setScrap(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#0F172A]">Process loss</label><input type="number" step="0.01" min="0" value={loss} onChange={(e) => setLoss(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div className="sm:col-span-2 flex justify-end"><button type="submit" disabled={!outwardDocId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Receive material</button></div>
       </form>
     </div>
   );

@@ -43,17 +43,17 @@ export default function PartyStatementPage() {
     { key: "date", header: "Date", csvValue: (r) => r.business_date, render: (r) => r.business_date },
     { key: "orig", header: "Original", align: "right", csvValue: (r) => r.original_amount, render: (r) => formatInr(r.original_amount) },
     { key: "settled", header: "Settled", align: "right", csvValue: (r) => r.settled_amount, render: (r) => formatInr(r.settled_amount) },
-    { key: "due", header: "Balance Due", align: "right", csvValue: (r) => r.balance_due, render: (r) => <span className={`font-semibold ${Number(r.balance_due) > 0 ? "text-[#A12222]" : "text-[#11664D]"}`}>{formatInr(r.balance_due)}</span> },
+    { key: "due", header: "Balance Due", align: "right", csvValue: (r) => r.balance_due, render: (r) => <span className={`font-semibold ${Number(r.balance_due) > 0 ? "text-[#D32F2F]" : "text-[#11664D]"}`}>{formatInr(r.balance_due)}</span> },
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         screenId="F03"
         title="Party statements"
         subtitle="Rebuilt live from posted invoices, bills, credits, payments, and compensating voids."
         offlineMode="Cached"
-        actions={<Link href="/app/f01-settlement" className="inline-flex h-9 items-center rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Settle selected</Link>}
+        actions={<Link href="/app/f01-settlement" className="inline-flex h-9 items-center rounded-[12px] bg-[#0057A8] px-4 text-[13px] font-medium text-white">Settle selected</Link>}
       />
       <DataTable rows={rows} columns={columns} loading={loading} exportName="ms-inventory-statements" emptyTitle="No open balances yet" emptyDescription="Post a purchase bill (P04) or sales invoice (S06) to populate party receivables and payables." />
     </div>

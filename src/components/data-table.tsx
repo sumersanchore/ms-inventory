@@ -106,11 +106,14 @@ export function DataTable<T extends { id: string }>({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526579]" />
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <div className="relative w-full sm:w-80">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+              strokeWidth={1.75}
+            />
             <input
               type="search"
               value={q}
@@ -119,22 +122,22 @@ export function DataTable<T extends { id: string }>({
                 setPage(0);
               }}
               placeholder={searchPlaceholder}
-              className="h-10 w-full rounded-[6px] border border-[#E1E7EF] bg-white pl-9 pr-3 text-[13px] text-[#172B40] placeholder:text-[#526579]/70"
+              className="h-11 w-full rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] pl-10 pr-3.5 text-[14px] font-medium text-[#1E293B] placeholder:text-[#94A3B8] shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus:border-[#0057A8] focus:outline-none focus:ring-4 focus:ring-[#0057A8]/12"
             />
           </div>
           {filterSlot}
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[12px] text-[#526579] tabular-nums">
+        <div className="flex items-center gap-2.5">
+          <span className="rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1 text-[12px] font-bold text-[#64748B] tabular-nums">
             {filtered.length} {filtered.length === 1 ? "record" : "records"}
           </span>
           {exportName && columns.some((c) => c.csvValue) && (
             <button
               type="button"
               onClick={exportCsv}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px] font-medium text-[#172B40] hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4" strokeWidth={1.75} />
               CSV
             </button>
           )}
@@ -148,20 +151,24 @@ export function DataTable<T extends { id: string }>({
       ) : filtered.length === 0 ? (
         <EmptyState
           title={q.trim() ? "No matching records" : emptyTitle}
-          description={q.trim() ? `No records matched "${q.trim()}". Try clearing filters.` : emptyDescription}
+          description={
+            q.trim()
+              ? `No records matched "${q.trim()}". Try clearing filters.`
+              : emptyDescription
+          }
           action={!q.trim() ? emptyAction : undefined}
         />
       ) : (
         <>
-          {/* Desktop / Tablet Compact Table */}
-          <div className="hidden sm:block overflow-x-auto rounded-[6px] border border-[#E1E7EF] bg-white">
-            <table className="w-full border-collapse text-left text-[13px]">
+          {/* Desktop / Tablet Spacious Table */}
+          <div className="hidden sm:block ds-table-wrap">
+            <table className="w-full border-collapse text-left text-[14px]">
               <thead>
-                <tr className="border-b border-[#E1E7EF] bg-[#F5F7FA]">
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC]">
                   {columns.map((col) => (
                     <th
                       key={col.key}
-                      className={`px-3.5 py-2.5 text-[12px] font-semibold uppercase tracking-wide text-[#526579] whitespace-nowrap ${
+                      className={`px-5 py-3.5 text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B] whitespace-nowrap ${
                         col.align === "right" ? "text-right" : "text-left"
                       }`}
                     >
@@ -176,10 +183,10 @@ export function DataTable<T extends { id: string }>({
                               setSortDir("asc");
                             }
                           }}
-                          className="inline-flex items-center gap-1 hover:text-[#172B40]"
+                          className="inline-flex items-center gap-1.5 uppercase tracking-[0.04em] hover:text-[#0F172A] cursor-pointer"
                         >
                           {col.header}
-                          <ArrowUpDown className="h-3 w-3" />
+                          <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.75} />
                         </button>
                       ) : (
                         col.header
@@ -188,17 +195,19 @@ export function DataTable<T extends { id: string }>({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E1E7EF]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {slice.map((row) => (
                   <tr
                     key={row.id}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    className={`min-h-[44px] hover:bg-[#F5F7FA]/70 ${onRowClick ? "cursor-pointer" : ""}`}
+                    className={`transition-colors duration-150 hover:bg-[#F8FAFC] ${
+                      onRowClick ? "cursor-pointer" : ""
+                    }`}
                   >
                     {columns.map((col) => (
                       <td
                         key={col.key}
-                        className={`px-3.5 py-2.5 align-middle text-[#172B40] ${
+                        className={`px-5 py-3.5 align-middle font-medium text-[#1E293B] ${
                           col.align === "right" ? "text-right tabular-nums" : "text-left"
                         }`}
                       >
@@ -212,12 +221,14 @@ export function DataTable<T extends { id: string }>({
           </div>
 
           {/* Mobile Labelled Cards (<640px) */}
-          <div className="space-y-2.5 sm:hidden">
+          <div className="space-y-3 sm:hidden">
             {slice.map((row) => (
               <div
                 key={row.id}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className="rounded-[6px] border border-[#E1E7EF] bg-white p-3.5 space-y-1.5"
+                className={`rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)] space-y-2 ${
+                  onRowClick ? "cursor-pointer active:bg-[#F8FAFC]" : ""
+                }`}
               >
                 {columns
                   .filter((c) => !c.hideOnMobile)
@@ -226,12 +237,18 @@ export function DataTable<T extends { id: string }>({
                       key={col.key}
                       className={
                         idx === 0
-                          ? "font-medium text-[14px] text-[#172B40]"
-                          : "flex items-center justify-between gap-2 text-[13px]"
+                          ? "font-bold text-[15px] text-[#0F172A]"
+                          : "flex items-center justify-between gap-3 border-t border-[#F1F5F9] pt-2 text-[14px]"
                       }
                     >
-                      {idx > 0 && <span className="text-[#526579]">{col.header}</span>}
-                      <span className={col.align === "right" ? "tabular-nums text-right" : ""}>
+                      {idx > 0 && (
+                        <span className="text-[12px] font-bold text-[#64748B]">{col.header}</span>
+                      )}
+                      <span
+                        className={`font-medium ${
+                          col.align === "right" ? "tabular-nums text-right" : ""
+                        }`}
+                      >
                         {col.render(row)}
                       </span>
                     </div>
@@ -241,26 +258,28 @@ export function DataTable<T extends { id: string }>({
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-1 text-[12px] text-[#526579]">
+            <div className="flex items-center justify-between pt-2 text-[13px] font-semibold text-[#64748B]">
               <span className="tabular-nums">
                 Page {safePage + 1} of {totalPages}
               </span>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={safePage === 0}
+                  aria-label="Previous page"
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E1E7EF] bg-white disabled:opacity-40"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] text-[#1E293B] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
                 </button>
                 <button
                   type="button"
                   disabled={safePage >= totalPages - 1}
+                  aria-label="Next page"
                   onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E1E7EF] bg-white disabled:opacity-40"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] text-[#1E293B] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                 </button>
               </div>
             </div>

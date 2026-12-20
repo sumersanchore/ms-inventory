@@ -36,19 +36,19 @@ export default function WorkOrdersPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="W02" title="Production work orders" subtitle="Pin an active BOM revision and release jobs for material issue (W03)." offlineMode="Online" />
-      <form onSubmit={release} className="grid gap-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-3">
-        <select required value={recipeId} onChange={(e) => setRecipeId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{recipes.map((r) => <option key={r.id} value={r.id}>{r.output_name} (v{r.revision})</option>)}</select>
-        <input required type="number" step="0.01" min="0.01" value={plannedQty} onChange={(e) => setPlannedQty(e.target.value)} placeholder="Planned qty" className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <button type="submit" disabled={!recipeId} className="h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Release job</button>
+      <form onSubmit={release} className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-3">
+        <select required value={recipeId} onChange={(e) => setRecipeId(e.target.value)} className="ds-control text-[14px]">{recipes.map((r) => <option key={r.id} value={r.id}>{r.output_name} (v{r.revision})</option>)}</select>
+        <input required type="number" step="0.01" min="0.01" value={plannedQty} onChange={(e) => setPlannedQty(e.target.value)} placeholder="Planned qty" className="ds-control text-[14px]" />
+        <button type="submit" disabled={!recipeId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Release job</button>
       </form>
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2.5">WO</th><th className="px-4 py-2.5">Output</th><th className="px-4 py-2.5 text-right">Planned</th><th className="px-4 py-2.5 text-right">Produced</th><th className="px-4 py-2.5 text-right">WIP Value</th><th className="px-4 py-2.5">State</th></tr></thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
-            {runs.length === 0 ? <tr><td colSpan={6} className="px-4 py-6 text-center text-[#526579]">No work orders released yet.</td></tr> : runs.map((r) => (
-              <tr key={r.id}><td className="px-4 py-2.5 font-mono text-[12px]">{r.order_number}</td><td className="px-4 py-2.5 font-medium">{r.output_name}</td><td className="px-4 py-2.5 text-right tabular-nums">{formatQtyDisplay(r.planned_qty)}</td><td className="px-4 py-2.5 text-right tabular-nums">{formatQtyDisplay(r.produced_qty)}</td><td className="px-4 py-2.5 text-right tabular-nums">{formatInr(r.wip_balance)}</td><td className="px-4 py-2.5"><StatusPill tone={r.state === "closed" ? "success" : "primary"}>{r.state}</StatusPill></td></tr>
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">WO</th><th className="px-5 py-3.5">Output</th><th className="px-5 py-3.5 text-right">Planned</th><th className="px-5 py-3.5 text-right">Produced</th><th className="px-5 py-3.5 text-right">WIP Value</th><th className="px-5 py-3.5">State</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {runs.length === 0 ? <tr><td colSpan={6} className="px-5 py-10 text-center font-medium text-[#64748B]">No work orders released yet.</td></tr> : runs.map((r) => (
+              <tr key={r.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3.5 font-mono text-[12px]">{r.order_number}</td><td className="px-5 py-3.5 font-medium">{r.output_name}</td><td className="px-5 py-3.5 text-right tabular-nums">{formatQtyDisplay(r.planned_qty)}</td><td className="px-5 py-3.5 text-right tabular-nums">{formatQtyDisplay(r.produced_qty)}</td><td className="px-5 py-3.5 text-right tabular-nums">{formatInr(r.wip_balance)}</td><td className="px-5 py-3.5"><StatusPill tone={r.state === "closed" ? "success" : "primary"}>{r.state}</StatusPill></td></tr>
             ))}
           </tbody>
         </table>

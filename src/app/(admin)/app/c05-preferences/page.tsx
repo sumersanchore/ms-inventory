@@ -28,25 +28,25 @@ export default function InventoryPrefsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader screenId="C05" title="Inventory preferences" subtitle="Manage period close locks and optional industrial modules." offlineMode="Online" />
-      <form onSubmit={save} className="space-y-5 rounded-[6px] border border-[#E1E7EF] bg-white p-5">
+      <form onSubmit={save} className="space-y-6 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)]">
         <div>
-          <label className="block text-[13px] font-medium">Accounting / stock lock-through date</label>
-          <input type="date" value={lockThrough} onChange={(e) => setLockThrough(e.target.value)} className="mt-1 h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-          <p className="mt-1 text-[12px] text-[#526579]">Movements dated on or before this date will be rejected during posting and replay.</p>
+          <label className="block text-[13px] font-bold text-[#0F172A]">Accounting / stock lock-through date</label>
+          <input type="date" value={lockThrough} onChange={(e) => setLockThrough(e.target.value)} className="mt-1 ds-control text-[14px]" />
+          <p className="mt-1 text-[12px] text-[#64748B]">Movements dated on or before this date will be rejected during posting and replay.</p>
         </div>
         <div>
           <p className="text-[13px] font-medium mb-2">Enabled industrial modules</p>
           <div className="flex flex-wrap gap-3">
             {[{ k: "production", l: "Production & BOM" }, { k: "job_work", l: "Job Work" }, { k: "tools", l: "Tools & Maintenance" }].map((m) => (
-              <label key={m.k} className="flex items-center gap-2 rounded-[6px] border border-[#E1E7EF] px-3 py-2 text-[13px]">
+              <label key={m.k} className="flex items-center gap-2 rounded-[12px] border border-[#E2E8F0] px-3 py-2 text-[13px]">
                 <input type="checkbox" checked={modules.includes(m.k)} onChange={() => toggle(m.k)} /> {m.l}
               </label>
             ))}
           </div>
         </div>
-        <div className="flex justify-end"><button type="submit" className="h-10 rounded-[6px] bg-[#0859B6] px-5 text-[13px] font-medium text-white">Apply changes</button></div>
+        <div className="flex justify-end"><button type="submit" className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Apply changes</button></div>
       </form>
     </div>
   );

@@ -14,50 +14,48 @@ export async function GET(req: NextRequest) {
 
   try {
     const data = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-      const [payments, expenses, openAmounts, allocations] = await Promise.all([
-        client.query(
-          `SELECT d.id, d.number, d.business_date::text, p.name AS party_name, pd.direction, pd.mode, pd.reference_no, pd.amount::text, pd.unallocated::text
-           FROM inv.payment_detail pd
-           JOIN inv.document d ON (d.company_id, d.id) = (pd.company_id, pd.doc_id)
-           LEFT JOIN inv.party p ON (p.company_id, p.id) = (d.company_id, d.party_id)
-           WHERE pd.company_id = $1 ORDER BY d.posted_at DESC NULLS LAST LIMIT 100`,
-          [auth.session.companyId],
-        ),
-        client.query(
-          `SELECT d.id, d.number, d.business_date::text, d.snapshot, p.name AS party_name
-           FROM inv.document d LEFT JOIN inv.party p ON (p.company_id, p.id) = (d.company_id, d.party_id)
-           WHERE d.company_id = $1 AND d.kind = 'expense' ORDER BY d.business_date DESC LIMIT 100`,
-          [auth.session.companyId],
-        ),
-        client.query(
-          `SELECT oa.doc_id, oa.party_id, p.name AS party_name, oa.side, oa.amount::text AS original_amount, oa.due_on::text,
-                  d.number AS doc_number, d.business_date::text,
-                  coalesce((
-                    SELECT sum(a.amount) FROM inv.allocation a
-                    WHERE a.company_id = oa.company_id
-                      AND (a.debit_doc = oa.doc_id OR a.credit_doc = oa.doc_id)
-                      AND a.voids IS NULL
-                      AND NOT EXISTS (SELECT 1 FROM inv.allocation v WHERE v.company_id = a.company_id AND v.voids = a.id)
-                  ), 0)::text AS settled_amount
-           FROM inv.open_amount oa
-           JOIN inv.document d ON (d.company_id, d.id) = (oa.company_id, oa.doc_id)
-           JOIN inv.party p ON (p.company_id, p.id) = (oa.company_id, oa.party_id)
-           WHERE oa.company_id = $1 AND ($2::uuid IS NULL OR oa.party_id = $2::uuid)
-           ORDER BY d.business_date DESC`,
-          [auth.session.companyId, partyId],
-        ),
-        client.query(
-          `SELECT a.id, a.party_id, a.debit_doc, a.credit_doc, a.amount::text, a.voids,
-                  dd.number AS debit_number, cd.number AS credit_number,
-                  EXISTS (SELECT 1 FROM inv.allocation v WHERE v.company_id = a.company_id AND v.voids = a.id) AS is_voided
-           FROM inv.allocation a
-           JOIN inv.document dd ON (dd.company_id, dd.id) = (a.company_id, a.debit_doc)
-           JOIN inv.document cd ON (cd.company_id, cd.id) = (a.company_id, a.credit_doc)
-           WHERE a.company_id = $1 AND a.voids IS NULL
-           ORDER BY a.id DESC LIMIT 100`,
-          [auth.session.companyId],
-        ),
-      ]);
+      const payments = await client.query(
+        `SELECT d.id, d.number, d.business_date::text, p.name AS party_name, pd.direction, pd.mode, pd.reference_no, pd.amount::text, pd.unallocated::text
+         FROM inv.payment_detail pd
+         JOIN inv.document d ON (d.company_id, d.id) = (pd.company_id, pd.doc_id)
+         LEFT JOIN inv.party p ON (p.company_id, p.id) = (d.company_id, d.party_id)
+         WHERE pd.company_id = $1 ORDER BY d.posted_at DESC NULLS LAST LIMIT 100`,
+        [auth.session.companyId],
+      );
+      const expenses = await client.query(
+        `SELECT d.id, d.number, d.business_date::text, d.snapshot, p.name AS party_name
+         FROM inv.document d LEFT JOIN inv.party p ON (p.company_id, p.id) = (d.company_id, d.party_id)
+         WHERE d.company_id = $1 AND d.kind = 'expense' ORDER BY d.business_date DESC LIMIT 100`,
+        [auth.session.companyId],
+      );
+      const openAmounts = await client.query(
+        `SELECT oa.doc_id, oa.party_id, p.name AS party_name, oa.side, oa.amount::text AS original_amount, oa.due_on::text,
+                d.number AS doc_number, d.business_date::text,
+                coalesce((
+                  SELECT sum(a.amount) FROM inv.allocation a
+                  WHERE a.company_id = oa.company_id
+                    AND (a.debit_doc = oa.doc_id OR a.credit_doc = oa.doc_id)
+                    AND a.voids IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM inv.allocation v WHERE v.company_id = a.company_id AND v.voids = a.id)
+                ), 0)::text AS settled_amount
+         FROM inv.open_amount oa
+         JOIN inv.document d ON (d.company_id, d.id) = (oa.company_id, oa.doc_id)
+         JOIN inv.party p ON (p.company_id, p.id) = (oa.company_id, oa.party_id)
+         WHERE oa.company_id = $1 AND ($2::uuid IS NULL OR oa.party_id = $2::uuid)
+         ORDER BY d.business_date DESC`,
+        [auth.session.companyId, partyId],
+      );
+      const allocations = await client.query(
+        `SELECT a.id, a.party_id, a.debit_doc, a.credit_doc, a.amount::text, a.voids,
+                dd.number AS debit_number, cd.number AS credit_number,
+                EXISTS (SELECT 1 FROM inv.allocation v WHERE v.company_id = a.company_id AND v.voids = a.id) AS is_voided
+         FROM inv.allocation a
+         JOIN inv.document dd ON (dd.company_id, dd.id) = (a.company_id, a.debit_doc)
+         JOIN inv.document cd ON (cd.company_id, cd.id) = (a.company_id, a.credit_doc)
+         WHERE a.company_id = $1 AND a.voids IS NULL
+         ORDER BY a.id DESC LIMIT 100`,
+        [auth.session.companyId],
+      );
       return {
         payments: payments.rows,
         expenses: expenses.rows,
@@ -111,8 +109,9 @@ export async function POST(req: NextRequest) {
       const day = todayInTimezone();
 
       if (d.action === "payment") {
-        const amt = D(d.amount);
-        if (amt.lte(0)) throw new AppError("INVALID_AMOUNT", "Payment amount must be positive.", 400);
+        const d_parsed_amt = D(d.amount);
+        if (d_parsed_amt.lte(0)) throw new AppError("INVALID_AMOUNT", "Payment amount must be positive.", 400);
+        const amt = d_parsed_amt;
         const docId = newUuid();
         const num = await nextDocNumber(client, auth.session.companyId, "payment", day);
         await client.query(`INSERT INTO inv.document (company_id, id, kind, state, number, business_date, party_id, external_ref, snapshot, posted_at) VALUES ($1,$2,'payment','posted',$3,$4,$5,$6,$7::jsonb,clock_timestamp())`, [auth.session.companyId, docId, num, day, d.partyId, d.referenceNo ?? null, JSON.stringify({ direction: d.direction, mode: d.mode, amount: m2(amt), notes: d.notes ?? "" })]);
@@ -121,8 +120,10 @@ export async function POST(req: NextRequest) {
 
         let allocated = D(0);
         if (d.targetDocId) {
-          const oa = (await client.query<{ amount: string }>("SELECT amount::text FROM inv.open_amount WHERE company_id = $1 AND doc_id = $2 AND party_id = $3 FOR UPDATE", [auth.session.companyId, d.targetDocId, d.partyId])).rows[0];
+          const expectedSide = d.direction === "in" ? "AR" : "AP";
+          const oa = (await client.query<{ amount: string; side: string }>("SELECT amount::text, side FROM inv.open_amount WHERE company_id = $1 AND doc_id = $2 AND party_id = $3 FOR UPDATE", [auth.session.companyId, d.targetDocId, d.partyId])).rows[0];
           if (!oa) throw new AppError("OPEN_DOC_NOT_FOUND", "Target invoice/bill not found for this party.", 404);
+          if (oa.side !== expectedSide) throw new AppError("SIDE_MISMATCH", `Cannot allocate ${d.direction === "in" ? "receipt" : "payout"} to a ${oa.side} document.`, 409);
           const already = D((await client.query<{ s: string }>(
             `SELECT coalesce(sum(a.amount), 0)::text AS s FROM inv.allocation a
              WHERE a.company_id = $1 AND a.debit_doc = $2 AND a.voids IS NULL
@@ -130,6 +131,7 @@ export async function POST(req: NextRequest) {
             [auth.session.companyId, d.targetDocId],
           )).rows[0]?.s ?? "0");
           const due = D(oa.amount).minus(already);
+          if (due.lte(0)) throw new AppError("ALREADY_SETTLED", "Target document has zero remaining balance.", 409);
           allocated = amt.lt(due) ? amt : due;
           if (allocated.gt(0)) {
             await client.query(`INSERT INTO inv.allocation (company_id, party_id, debit_doc, credit_doc, settlement_doc, amount) VALUES ($1,$2,$3,$4,$4,$5)`, [auth.session.companyId, d.partyId, d.targetDocId, docId, m2(allocated)]);
@@ -142,14 +144,31 @@ export async function POST(req: NextRequest) {
 
       if (d.action === "reverse_allocation") {
         const orig = (await client.query<{ party_id: string; debit_doc: string; credit_doc: string; settlement_doc: string; amount: string }>(
-          "SELECT party_id, debit_doc, credit_doc, settlement_doc, amount::text FROM inv.allocation WHERE company_id = $1 AND id = $2 AND voids IS NULL",
+          `SELECT a.party_id, a.debit_doc, a.credit_doc, a.settlement_doc, a.amount::text
+           FROM inv.allocation a
+           WHERE a.company_id = $1 AND a.id = $2 AND a.voids IS NULL`,
           [auth.session.companyId, d.allocationId],
         )).rows[0];
         if (!orig) throw new AppError("ALLOCATION_NOT_FOUND", "Allocation not found.", 404);
+        // Serialize with payment allocation without requiring write privileges on the immutable journal.
+        const target = await client.query(
+          "SELECT 1 FROM inv.open_amount WHERE company_id = $1 AND doc_id = $2 AND party_id = $3 FOR UPDATE",
+          [auth.session.companyId, orig.debit_doc, orig.party_id],
+        );
+        if (!target.rows[0]) throw new AppError("OPEN_DOC_NOT_FOUND", "The original open balance is unavailable.", 409);
+        const reversed = await client.query(
+          "SELECT 1 FROM inv.allocation WHERE company_id = $1 AND voids = $2",
+          [auth.session.companyId, d.allocationId],
+        );
+        if (reversed.rows[0]) throw new AppError("ALREADY_REVERSED", "This allocation was already reversed.", 409);
         await client.query(
           `INSERT INTO inv.allocation (company_id, party_id, debit_doc, credit_doc, settlement_doc, amount, voids)
            VALUES ($1,$2,$3,$4,$5,$6,$7)`,
           [auth.session.companyId, orig.party_id, orig.debit_doc, orig.credit_doc, orig.settlement_doc, orig.amount, d.allocationId],
+        );
+        await client.query(
+          "UPDATE inv.payment_detail SET unallocated = unallocated + $3 WHERE company_id = $1 AND doc_id = $2",
+          [auth.session.companyId, orig.credit_doc, orig.amount],
         );
         return { reversed: true, amount: orig.amount };
       }

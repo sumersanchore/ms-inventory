@@ -13,7 +13,20 @@ const createSnapshotSchema = z.strictObject({
 });
 
 function sha256Hex(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(value), "utf8").digest("hex");
+  return createHash("sha256")
+    .update(
+      JSON.stringify(value, (_k, v) =>
+        v && typeof v === "object" && !Array.isArray(v)
+          ? Object.fromEntries(
+              Object.keys(v)
+                .sort()
+                .map((k) => [k, v[k]]),
+            )
+          : v,
+      ),
+      "utf8",
+    )
+    .digest("hex");
 }
 
 export async function POST(req: NextRequest) {
@@ -47,7 +60,10 @@ export async function POST(req: NextRequest) {
     );
     if (!devRes.rows[0]) {
       await client.query("ROLLBACK");
-      return NextResponse.json({ ok: false, code: "DEVICE_DENIED", message: "Enrolled active device required." }, { status: 403 });
+      return NextResponse.json(
+        { ok: false, code: "DEVICE_DENIED", message: "Enrolled active device required." },
+        { status: 403 },
+      );
     }
 
     const streamRes = await client.query<{ generation: string; head: string }>(
@@ -60,15 +76,36 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, code: "STREAM_MISSING" }, { status: 500 });
     }
 
-    const [settings, warehouses, locations, units, items, parties, balances] = await Promise.all([
-      client.query("SELECT company_id, trade_name, industry, state_code, tax_status, fiscal_start, enabled_modules, version::text FROM inv.company_settings WHERE company_id = $1", [companyId]),
-      client.query("SELECT id, code, name, is_default FROM inv.warehouse WHERE company_id = $1 AND archived_at IS NULL ORDER BY code", [companyId]),
-      client.query("SELECT id, code, name, bucket, warehouse_id FROM inv.location WHERE company_id = $1 AND archived_at IS NULL ORDER BY code", [companyId]),
-      client.query("SELECT id, symbol, places FROM inv.unit WHERE company_id = $1 ORDER BY symbol", [companyId]),
-      client.query("SELECT id, sku, name, kind, base_unit_id, tracking, version::text FROM inv.item WHERE company_id = $1 AND archived_at IS NULL ORDER BY sku LIMIT 1000", [companyId]),
-      client.query("SELECT id, name, customer, supplier, version::text FROM inv.party WHERE company_id = $1 AND archived_at IS NULL ORDER BY name LIMIT 1000", [companyId]),
-      client.query("SELECT key_id, location_id, qty::text, reserved::text, version::text FROM inv.balance WHERE company_id = $1 AND qty <> 0 LIMIT 2000", [companyId]),
-    ]);
+    const settings = await client.query(
+      "SELECT company_id, trade_name, industry, state_code, tax_status, fiscal_start, enabled_modules, version::text FROM inv.company_settings WHERE company_id = $1",
+      [companyId],
+    );
+    const warehouses = await client.query(
+      "SELECT id, code, name, is_default FROM inv.warehouse WHERE company_id = $1 AND archived_at IS NULL ORDER BY code",
+      [companyId],
+    );
+    const locations = await client.query(
+      "SELECT id, code, name, bucket, warehouse_id FROM inv.location WHERE company_id = $1 AND archived_at IS NULL ORDER BY code",
+      [companyId],
+    );
+    const units = await client.query(
+      "SELECT id, symbol, places FROM inv.unit WHERE company_id = $1 ORDER BY symbol",
+      [companyId],
+    );
+    const items = await client.query(
+      "SELECT id, sku, name, kind, base_unit_id, tracking, version::text FROM inv.item WHERE company_id = $1 AND archived_at IS NULL ORDER BY sku",
+      [companyId],
+    );
+    const conversions=await client.query("select x.item_id,x.unit_id,x.factor::text,x.measured from inv.item_unit x join inv.item i on (i.company_id,i.id)=(x.company_id,x.item_id) where x.company_id=$1 and i.archived_at is null order by x.item_id,x.unit_id",[companyId])
+    const barcodes=await client.query("select b.code,b.item_id,b.unit_id from inv.barcode b join inv.item i on (i.company_id,i.id)=(b.company_id,b.item_id) where b.company_id=$1 and i.archived_at is null order by b.code",[companyId])
+    const parties = await client.query(
+      "SELECT id, name, customer, supplier, version::text FROM inv.party WHERE company_id = $1 AND archived_at IS NULL ORDER BY name",
+      [companyId],
+    );
+    const balances = await client.query(
+      "SELECT key_id, location_id, qty::text, reserved::text, version::text FROM inv.balance WHERE company_id = $1 AND qty <> 0 ORDER BY key_id,location_id",
+      [companyId],
+    );
 
     await client.query("COMMIT");
 
@@ -78,6 +115,8 @@ export async function POST(req: NextRequest) {
       ...locations.rows.map((r) => ({ entity: "location", data: r })),
       ...units.rows.map((r) => ({ entity: "unit", data: r })),
       ...items.rows.map((r) => ({ entity: "item", data: r })),
+      ...conversions.rows.map(data=>({entity:"item_unit",data})),
+      ...barcodes.rows.map(data=>({entity:"barcode",data})),
       ...parties.rows.map((r) => ({ entity: "party", data: r })),
       ...balances.rows.map((r) => ({ entity: "balance", data: r })),
     ];

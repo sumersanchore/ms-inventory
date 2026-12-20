@@ -42,16 +42,16 @@ export default function WorkOutputCostingPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader screenId="W05" title="Output & actual costing" subtitle="Allocate WIP + labour + overhead − scrap recovery directly into finished goods valuation." offlineMode="Mixed" />
-      <form onSubmit={submit} className="grid gap-4 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-2">
-        <select required value={runId} onChange={(e) => setRunId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{runs.map((r) => <option key={r.id} value={r.id}>{r.order_number} (WIP {formatInr(r.wip_balance)})</option>)}</select>
-        <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-        <div><label className="block text-[13px] font-medium">Produced qty *</label><input required type="number" step="0.01" min="0.01" value={producedQty} onChange={(e) => setProducedQty(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" /></div>
-        <div><label className="block text-[13px] font-medium">Labour cost (₹)</label><input type="number" step="0.01" min="0" value={labourCost} onChange={(e) => setLabourCost(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" /></div>
-        <div><label className="block text-[13px] font-medium">Overhead cost (₹)</label><input type="number" step="0.01" min="0" value={overheadCost} onChange={(e) => setOverheadCost(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" /></div>
-        <div><label className="block text-[13px] font-medium">Scrap recovery (₹)</label><input type="number" step="0.01" min="0" value={scrapRecovery} onChange={(e) => setScrapRecovery(e.target.value)} className="mt-1 h-10 w-full rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" /></div>
-        <div className="sm:col-span-2 flex justify-end"><button type="submit" disabled={!runId} className="h-10 rounded-[6px] bg-[#0859B6] px-5 text-[13px] font-medium text-white">Post output</button></div>
+      <form onSubmit={submit} className="grid gap-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-2">
+        <select required value={runId} onChange={(e) => setRunId(e.target.value)} className="ds-control text-[14px]">{runs.map((r) => <option key={r.id} value={r.id}>{r.order_number} (WIP {formatInr(r.wip_balance)})</option>)}</select>
+        <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="ds-control text-[14px]">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
+        <div><label className="block text-[13px] font-bold text-[#0F172A]">Produced qty *</label><input required type="number" step="0.01" min="0.01" value={producedQty} onChange={(e) => setProducedQty(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#0F172A]">Labour cost (₹)</label><input type="number" step="0.01" min="0" value={labourCost} onChange={(e) => setLabourCost(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#0F172A]">Overhead cost (₹)</label><input type="number" step="0.01" min="0" value={overheadCost} onChange={(e) => setOverheadCost(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#0F172A]">Scrap recovery (₹)</label><input type="number" step="0.01" min="0" value={scrapRecovery} onChange={(e) => setScrapRecovery(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div className="sm:col-span-2 flex justify-end"><button type="submit" disabled={!runId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Post output</button></div>
       </form>
     </div>
   );

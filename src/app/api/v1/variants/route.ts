@@ -1,1 +1,1 @@
-export { variants as POST } from "@/server/catalog/config"
+export { variants as POST } from "@/server/catalog/config";

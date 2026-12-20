@@ -60,35 +60,35 @@ export default function TransferPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="I05" title="Stock transfer" subtitle="Two-step transit transfers preserve exact company carrying value with partial receipt support." offlineMode="Queue" />
-      <form onSubmit={ship} className="grid gap-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-2 lg:grid-cols-5">
-        <select value={itemId} onChange={(e) => setItemId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">
+      <form onSubmit={ship} className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-2 xl:grid-cols-3">
+        <select value={itemId} onChange={(e) => setItemId(e.target.value)} className="ds-control text-[14px]">
           {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.sku})</option>)}
         </select>
-        <select value={fromLocationId} onChange={(e) => setFromLocationId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">
+        <select value={fromLocationId} onChange={(e) => setFromLocationId(e.target.value)} className="ds-control text-[14px]">
           {locations.map((l) => <option key={l.id} value={l.id}>From: {l.code}</option>)}
         </select>
-        <select value={toLocationId} onChange={(e) => setToLocationId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">
+        <select value={toLocationId} onChange={(e) => setToLocationId(e.target.value)} className="ds-control text-[14px]">
           {locations.map((l) => <option key={l.id} value={l.id}>To: {l.code}</option>)}
         </select>
-        <input required type="number" step="0.000001" min="0.000001" value={qty} onChange={(e) => setQty(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px] tabular-nums" />
-        <button type="submit" disabled={!itemId || fromLocationId === toLocationId} className="h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Dispatch transfer</button>
+        <input required type="number" step="0.000001" min="0.000001" value={qty} onChange={(e) => setQty(e.target.value)} className="ds-control text-[14px] tabular-nums" />
+        <button type="submit" disabled={!itemId || fromLocationId === toLocationId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Dispatch transfer</button>
       </form>
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]">
-            <tr><th className="px-4 py-2.5">Transfer</th><th className="px-4 py-2.5">Item</th><th className="px-4 py-2.5 text-right">Shipped</th><th className="px-4 py-2.5 text-right">Received</th><th className="px-4 py-2.5">State</th><th className="px-4 py-2.5"></th></tr>
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]">
+            <tr><th className="px-5 py-3.5">Transfer</th><th className="px-5 py-3.5">Item</th><th className="px-5 py-3.5 text-right">Shipped</th><th className="px-5 py-3.5 text-right">Received</th><th className="px-5 py-3.5">State</th><th className="px-5 py-3.5"></th></tr>
           </thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
-            {transfers.length === 0 ? <tr><td colSpan={6} className="px-4 py-6 text-center text-[#526579]">No transfers dispatched yet.</td></tr> : transfers.map((t) => (
-              <tr key={t.id}>
-                <td className="px-4 py-2.5 font-mono text-[12px]">{t.number}</td>
-                <td className="px-4 py-2.5 font-medium">{t.item_name}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{formatQtyDisplay(t.shipped_qty)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{formatQtyDisplay(t.received_qty)}</td>
-                <td className="px-4 py-2.5"><StatusPill tone={t.state === "closed" ? "success" : "warning"}>{t.state}</StatusPill></td>
-                <td className="px-4 py-2.5 text-right">{t.state !== "closed" && <button type="button" onClick={() => void receive(t)} className="text-[12px] font-medium text-[#0859B6] hover:underline">Receive remaining</button>}</td>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {transfers.length === 0 ? <tr><td colSpan={6} className="px-5 py-10 text-center font-medium text-[#64748B]">No transfers dispatched yet.</td></tr> : transfers.map((t) => (
+              <tr key={t.id} className="hover:bg-[#F8FAFC] transition-colors">
+                <td className="px-5 py-3.5 font-mono text-[12px]">{t.number}</td>
+                <td className="px-5 py-3.5 font-medium">{t.item_name}</td>
+                <td className="px-5 py-3.5 text-right tabular-nums">{formatQtyDisplay(t.shipped_qty)}</td>
+                <td className="px-5 py-3.5 text-right tabular-nums">{formatQtyDisplay(t.received_qty)}</td>
+                <td className="px-5 py-3.5"><StatusPill tone={t.state === "closed" ? "success" : "warning"}>{t.state}</StatusPill></td>
+                <td className="px-5 py-3.5 text-right">{t.state !== "closed" && <button type="button" onClick={() => void receive(t)} className="text-[13px] font-bold text-[#0057A8] hover:text-[#005097] hover:underline cursor-pointer">Receive remaining</button>}</td>
               </tr>
             ))}
           </tbody>

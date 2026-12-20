@@ -10,10 +10,17 @@ export interface StatusBannerProps {
 }
 
 const TONE_STYLES: Record<StatusBannerProps["tone"], string> = {
-  info: "border-[#BDD5F0] bg-[#EDF4FC] text-[#172B40]",
-  success: "border-[#B5DFCF] bg-[#E8F5F0] text-[#11664D]",
-  error: "border-[#F1BDBD] bg-[#FDECEC] text-[#A12222]",
-  offline: "border-[#E9CFA0] bg-[#FFF5E5] text-[#6B3E00]",
+  info: "border-[#BFDBFE] bg-[#EFF6FF] text-[#0F172A]",
+  success: "border-[#A7F3D0] bg-[#ECFDF5] text-[#11664D]",
+  error: "border-[#FECACA] bg-[#FEF2F2] text-[#B71C1C]",
+  offline: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
+};
+
+const ICON_BOX: Record<StatusBannerProps["tone"], string> = {
+  info: "bg-[#DBEAFE] text-[#0057A8]",
+  success: "bg-[#D1FAE5] text-[#11664D]",
+  error: "bg-[#FEE2E2] text-[#D32F2F]",
+  offline: "bg-[#FEF3C7] text-[#92400E]",
 };
 
 export function StatusBanner({
@@ -35,15 +42,24 @@ export function StatusBanner({
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-3 rounded-[6px] border p-3 text-sm",
+        "flex items-start gap-3 rounded-[16px] border p-4 text-[14px] font-medium",
         TONE_STYLES[tone],
         className,
       )}
     >
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-      <div className="min-w-0">
-        <p className="font-medium">{title}</p>
-        {description ? <p className="mt-0.5 text-xs opacity-90">{description}</p> : null}
+      <span
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px]",
+          ICON_BOX[tone],
+        )}
+      >
+        <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+      </span>
+      <div className="min-w-0 pt-0.5">
+        <p className="font-bold leading-snug">{title}</p>
+        {description ? (
+          <p className="mt-0.5 text-[13px] font-medium opacity-90">{description}</p>
+        ) : null}
       </div>
     </div>
   );

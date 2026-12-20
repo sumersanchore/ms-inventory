@@ -12,35 +12,33 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response;
   try {
     const data = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-      const [assets, checkouts, services] = await Promise.all([
-        client.query(
-          `SELECT a.key_id, a.tag, a.condition, a.next_service::text, a.retired_at,
-                  sk.code AS serial_code, i.sku, i.name AS item_name,
-                  (SELECT e.name FROM inv.checkout c JOIN inv.employee e ON (e.company_id, e.id) = (c.company_id, c.employee_id)
-                   WHERE c.company_id = a.company_id AND c.key_id = a.key_id AND c.return_doc IS NULL LIMIT 1) AS holder_name,
-                  (SELECT c.issue_doc FROM inv.checkout c WHERE c.company_id = a.company_id AND c.key_id = a.key_id AND c.return_doc IS NULL LIMIT 1) AS active_issue_doc,
-                  (SELECT c.due_on::text FROM inv.checkout c WHERE c.company_id = a.company_id AND c.key_id = a.key_id AND c.return_doc IS NULL LIMIT 1) AS due_on
-           FROM inv.asset a
-           JOIN inv.stock_key sk ON (sk.company_id, sk.id) = (a.company_id, a.key_id)
-           JOIN inv.item i ON (i.company_id, i.id) = (sk.company_id, sk.item_id)
-           WHERE a.company_id = $1 ORDER BY a.tag ASC`,
-          [auth.session.companyId],
-        ),
-        client.query(
-          `SELECT c.issue_doc, c.key_id, a.tag, e.name AS employee_name, c.due_on::text, c.return_doc
-           FROM inv.checkout c
-           JOIN inv.asset a ON (a.company_id, a.key_id) = (c.company_id, c.key_id)
-           JOIN inv.employee e ON (e.company_id, e.id) = (c.company_id, c.employee_id)
-           WHERE c.company_id = $1 ORDER BY c.return_doc NULLS FIRST, c.due_on ASC LIMIT 100`,
-          [auth.session.companyId],
-        ),
-        client.query(
-          `SELECT ts.id, a.tag, ts.service_type, ts.result, ts.cost::text, ts.vendor_name, ts.next_service_on::text, ts.notes, ts.performed_at
-           FROM inv.tool_service ts JOIN inv.asset a ON (a.company_id, a.key_id) = (ts.company_id, ts.key_id)
-           WHERE ts.company_id = $1 ORDER BY ts.performed_at DESC LIMIT 100`,
-          [auth.session.companyId],
-        ),
-      ]);
+      const assets = await client.query(
+        `SELECT a.key_id, a.tag, a.condition, a.next_service::text, a.retired_at,
+                sk.code AS serial_code, i.sku, i.name AS item_name,
+                (SELECT e.name FROM inv.checkout c JOIN inv.employee e ON (e.company_id, e.id) = (c.company_id, c.employee_id)
+                 WHERE c.company_id = a.company_id AND c.key_id = a.key_id AND c.return_doc IS NULL LIMIT 1) AS holder_name,
+                (SELECT c.issue_doc FROM inv.checkout c WHERE c.company_id = a.company_id AND c.key_id = a.key_id AND c.return_doc IS NULL LIMIT 1) AS active_issue_doc,
+                (SELECT c.due_on::text FROM inv.checkout c WHERE c.company_id = a.company_id AND c.key_id = a.key_id AND c.return_doc IS NULL LIMIT 1) AS due_on
+         FROM inv.asset a
+         JOIN inv.stock_key sk ON (sk.company_id, sk.id) = (a.company_id, a.key_id)
+         JOIN inv.item i ON (i.company_id, i.id) = (sk.company_id, sk.item_id)
+         WHERE a.company_id = $1 ORDER BY a.tag ASC`,
+        [auth.session.companyId],
+      );
+      const checkouts = await client.query(
+        `SELECT c.issue_doc, c.key_id, a.tag, e.name AS employee_name, c.due_on::text, c.return_doc
+         FROM inv.checkout c
+         JOIN inv.asset a ON (a.company_id, a.key_id) = (c.company_id, c.key_id)
+         JOIN inv.employee e ON (e.company_id, e.id) = (c.company_id, c.employee_id)
+         WHERE c.company_id = $1 ORDER BY c.return_doc NULLS FIRST, c.due_on ASC LIMIT 100`,
+        [auth.session.companyId],
+      );
+      const services = await client.query(
+        `SELECT ts.id, a.tag, ts.service_type, ts.result, ts.cost::text, ts.vendor_name, ts.next_service_on::text, ts.notes, ts.performed_at
+         FROM inv.tool_service ts JOIN inv.asset a ON (a.company_id, a.key_id) = (ts.company_id, ts.key_id)
+         WHERE ts.company_id = $1 ORDER BY ts.performed_at DESC LIMIT 100`,
+        [auth.session.companyId],
+      );
       return { assets: assets.rows, checkouts: checkouts.rows, services: services.rows };
     });
     return NextResponse.json({ ok: true, ...data });
@@ -79,8 +77,12 @@ export async function POST(req: NextRequest) {
       if (d.action === "issue") {
         const asset = (await client.query<{ condition: string; tag: string }>("SELECT condition, tag FROM inv.asset WHERE company_id = $1 AND key_id = $2 FOR UPDATE", [auth.session.companyId, d.keyId])).rows[0];
         if (!asset) throw new AppError("ASSET_NOT_FOUND", "Asset not found.", 404);
-        if (asset.condition === "damaged" || asset.condition === "in_service" || asset.condition === "retired") {
-          throw new AppError("TOOL_UNAVAILABLE", `Tool ${asset.tag} is ${asset.condition} and cannot be issued until cleared by maintenance.`, 409);
+        if (asset.condition === "checked_out" || asset.condition === "damaged" || asset.condition === "in_service" || asset.condition === "retired") {
+          throw new AppError("TOOL_UNAVAILABLE", `Tool ${asset.tag} is ${asset.condition} and cannot be issued until available.`, 409);
+        }
+        const openCheckout = await client.query("SELECT 1 FROM inv.checkout WHERE company_id = $1 AND key_id = $2 AND return_doc IS NULL LIMIT 1", [auth.session.companyId, d.keyId]);
+        if (openCheckout.rows.length > 0) {
+          throw new AppError("TOOL_ALREADY_ISSUED", `Tool ${asset.tag} already has an active checkout.`, 409);
         }
         const docId = newUuid();
         const num = await nextDocNumber(client, auth.session.companyId, "tool_issue", day);

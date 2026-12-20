@@ -60,40 +60,40 @@ export default function PaymentsPage() {
   const partyOpen = openDocs.filter((o) => o.party_id === partyId);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="F01" title="Payments & refunds" subtitle="Settle open AR/AP documents or reverse allocations via immutable compensating entries." offlineMode="Evidence" />
-      <form onSubmit={submit} className="grid gap-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-2 lg:grid-cols-6">
-        <select required value={partyId} onChange={(e) => { setPartyId(e.target.value); setTargetDocId(""); }} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{parties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        <select value={direction} onChange={(e) => setDirection(e.target.value as "in" | "out")} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]"><option value="in">Receipt (Customer)</option><option value="out">Payment (Supplier)</option></select>
-        <select value={mode} onChange={(e) => setMode(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]"><option value="bank_transfer">Bank Transfer</option><option value="upi">UPI</option><option value="cash">Cash</option><option value="cheque">Cheque</option></select>
-        <input required type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount (₹)" className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <select value={targetDocId} onChange={(e) => setTargetDocId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">
+      <form onSubmit={submit} className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-2 xl:grid-cols-3">
+        <select required value={partyId} onChange={(e) => { setPartyId(e.target.value); setTargetDocId(""); }} className="ds-control text-[14px]">{parties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        <select value={direction} onChange={(e) => setDirection(e.target.value as "in" | "out")} className="ds-control text-[14px]"><option value="in">Receipt (Customer)</option><option value="out">Payment (Supplier)</option></select>
+        <select value={mode} onChange={(e) => setMode(e.target.value)} className="ds-control text-[14px]"><option value="bank_transfer">Bank Transfer</option><option value="upi">UPI</option><option value="cash">Cash</option><option value="cheque">Cheque</option></select>
+        <input required type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount (₹)" className="ds-control text-[14px]" />
+        <select value={targetDocId} onChange={(e) => setTargetDocId(e.target.value)} className="ds-control text-[14px]">
           <option value="">Advance / Unallocated</option>
           {partyOpen.map((o) => <option key={o.doc_id} value={o.doc_id}>{o.doc_number} (Due {formatInr(o.balance_due)})</option>)}
         </select>
-        <button type="submit" disabled={!partyId} className="h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Record payment</button>
+        <button type="submit" disabled={!partyId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Record payment</button>
       </form>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-          <div className="border-b border-[#E1E7EF] px-4 py-3 text-[14px] font-medium">Recorded payments</div>
-          <table className="w-full text-left text-[13px]">
-            <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2">No</th><th className="px-4 py-2">Party</th><th className="px-4 py-2">Dir</th><th className="px-4 py-2 text-right">Amount</th></tr></thead>
-            <tbody className="divide-y divide-[#E1E7EF]">
-              {payments.length === 0 ? <tr><td colSpan={4} className="px-4 py-6 text-center text-[#526579]">No payments yet.</td></tr> : payments.map((p) => (
-                <tr key={p.id}><td className="px-4 py-2 font-mono text-[12px]">{p.number}</td><td className="px-4 py-2">{p.party_name}</td><td className="px-4 py-2"><StatusPill tone={p.direction === "in" ? "success" : "warning"}>{p.direction}</StatusPill></td><td className="px-4 py-2 text-right tabular-nums font-medium">{formatInr(p.amount)}</td></tr>
+        <div className="ds-table-wrap">
+          <div className="border-b border-[#E2E8F0] px-4 py-3 text-[16px] font-bold tracking-[-0.02em] text-[#0F172A]">Recorded payments</div>
+          <table className="w-full text-left text-[14px]">
+            <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3">No</th><th className="px-5 py-3">Party</th><th className="px-5 py-3">Dir</th><th className="px-5 py-3 text-right">Amount</th></tr></thead>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {payments.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#64748B]">No payments yet.</td></tr> : payments.map((p) => (
+                <tr key={p.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3 font-mono text-[12px]">{p.number}</td><td className="px-5 py-3">{p.party_name}</td><td className="px-5 py-3"><StatusPill tone={p.direction === "in" ? "success" : "warning"}>{p.direction}</StatusPill></td><td className="px-5 py-3 text-right tabular-nums font-medium">{formatInr(p.amount)}</td></tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-          <div className="border-b border-[#E1E7EF] px-4 py-3 text-[14px] font-medium">Allocations & reversals</div>
-          <table className="w-full text-left text-[13px]">
-            <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2">Document</th><th className="px-4 py-2">Payment</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2"></th></tr></thead>
-            <tbody className="divide-y divide-[#E1E7EF]">
-              {allocs.length === 0 ? <tr><td colSpan={4} className="px-4 py-6 text-center text-[#526579]">No allocations yet.</td></tr> : allocs.map((a) => (
-                <tr key={a.id}><td className="px-4 py-2 font-mono text-[12px]">{a.debit_number}</td><td className="px-4 py-2 font-mono text-[12px]">{a.credit_number}</td><td className="px-4 py-2 text-right tabular-nums">{formatInr(a.amount)}</td><td className="px-4 py-2 text-right">{a.is_voided ? <StatusPill tone="danger">Reversed</StatusPill> : <button type="button" onClick={() => void reverse(a.id)} className="text-[12px] font-medium text-[#A12222] hover:underline">Reverse</button>}</td></tr>
+        <div className="ds-table-wrap">
+          <div className="border-b border-[#E2E8F0] px-4 py-3 text-[16px] font-bold tracking-[-0.02em] text-[#0F172A]">Allocations & reversals</div>
+          <table className="w-full text-left text-[14px]">
+            <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3">Document</th><th className="px-5 py-3">Payment</th><th className="px-5 py-3 text-right">Amount</th><th className="px-5 py-3"></th></tr></thead>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {allocs.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#64748B]">No allocations yet.</td></tr> : allocs.map((a) => (
+                <tr key={a.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3 font-mono text-[12px]">{a.debit_number}</td><td className="px-5 py-3 font-mono text-[12px]">{a.credit_number}</td><td className="px-5 py-3 text-right tabular-nums">{formatInr(a.amount)}</td><td className="px-5 py-3 text-right">{a.is_voided ? <StatusPill tone="danger">Reversed</StatusPill> : <button type="button" onClick={() => void reverse(a.id)} className="text-[13px] font-bold text-[#D32F2F] hover:text-[#B71C1C] hover:underline cursor-pointer">Reverse</button>}</td></tr>
               ))}
             </tbody>
           </table>

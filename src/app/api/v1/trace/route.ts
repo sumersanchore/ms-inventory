@@ -13,27 +13,25 @@ export async function GET(req: NextRequest) {
 
   try {
     const data = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-      const [keys, recalls] = await Promise.all([
-        client.query(
-          `SELECT sk.id, sk.mode, sk.code, sk.expires_on::text, sk.blocked,
-                  i.sku, i.name AS item_name,
-                  coalesce((SELECT sum(b.qty) FROM inv.balance b WHERE b.company_id = sk.company_id AND b.key_id = sk.id), 0)::text AS total_qty
-           FROM inv.stock_key sk
-           JOIN inv.item i ON (i.company_id, i.id) = (sk.company_id, sk.item_id)
-           WHERE sk.company_id = $1 AND sk.mode <> 'none'
-             AND ($2 = '' OR sk.code ILIKE '%' || $2 || '%' OR i.sku ILIKE '%' || $2 || '%')
-           ORDER BY sk.blocked DESC, i.name ASC LIMIT 200`,
-          [auth.session.companyId, code],
-        ),
-        client.query(
-          `SELECT lr.id, lr.action, lr.reason, lr.created_at, sk.code, i.sku, i.name AS item_name
-           FROM inv.lot_recall lr
-           JOIN inv.stock_key sk ON (sk.company_id, sk.id) = (lr.company_id, lr.key_id)
-           JOIN inv.item i ON (i.company_id, i.id) = (sk.company_id, sk.item_id)
-           WHERE lr.company_id = $1 ORDER BY lr.created_at DESC LIMIT 50`,
-          [auth.session.companyId],
-        ),
-      ]);
+      const keys = await client.query(
+        `SELECT sk.id, sk.mode, sk.code, sk.expires_on::text, sk.blocked,
+                i.sku, i.name AS item_name,
+                coalesce((SELECT sum(b.qty) FROM inv.balance b WHERE b.company_id = sk.company_id AND b.key_id = sk.id), 0)::text AS total_qty
+         FROM inv.stock_key sk
+         JOIN inv.item i ON (i.company_id, i.id) = (sk.company_id, sk.item_id)
+         WHERE sk.company_id = $1 AND sk.mode <> 'none'
+           AND ($2 = '' OR sk.code ILIKE '%' || $2 || '%' OR i.sku ILIKE '%' || $2 || '%')
+         ORDER BY sk.blocked DESC, i.name ASC LIMIT 200`,
+        [auth.session.companyId, code],
+      );
+      const recalls = await client.query(
+        `SELECT lr.id, lr.action, lr.reason, lr.created_at, sk.code, i.sku, i.name AS item_name
+         FROM inv.lot_recall lr
+         JOIN inv.stock_key sk ON (sk.company_id, sk.id) = (lr.company_id, lr.key_id)
+         JOIN inv.item i ON (i.company_id, i.id) = (sk.company_id, sk.item_id)
+         WHERE lr.company_id = $1 ORDER BY lr.created_at DESC LIMIT 50`,
+        [auth.session.companyId],
+      );
       return { keys: keys.rows, recalls: recalls.rows };
     });
     return NextResponse.json({ ok: true, ...data });

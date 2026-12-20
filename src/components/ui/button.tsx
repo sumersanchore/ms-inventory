@@ -4,20 +4,27 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[6px] text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0859B6] disabled:pointer-events-none disabled:opacity-50 min-h-[44px] sm:min-h-[38px] px-4 py-2 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[12px] font-semibold cursor-pointer transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0057A8] disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary: "bg-[#0859B6] text-white hover:bg-[#064792]",
+        primary:
+          "bg-[#0057A8] text-white shadow-[0_1px_2px_rgba(0,87,168,0.18),0_4px_12px_-4px_rgba(0,87,168,0.28)] hover:bg-[#005097] active:scale-[0.99]",
+        cta:
+          "bg-[#D32F2F] text-white shadow-[0_1px_2px_rgba(211,47,47,0.18),0_4px_12px_-4px_rgba(211,47,47,0.28)] hover:bg-[#B71C1C] active:scale-[0.99]",
         secondary:
-          "border border-[#D5DDE6] bg-[#FFFFFF] text-[#172B40] hover:bg-[#EEF2F6]",
-        ghost: "text-[#172B40] hover:bg-[#EEF2F6]",
-        danger: "bg-[#A12222] text-white hover:bg-[#841B1B]",
+          "border border-[#E2E8F0] bg-[#FFFFFF] text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-[#F8FAFC] hover:border-[#CBD5E1]",
+        soft:
+          "bg-[#EFF6FF] text-[#0057A8] border border-[#BFDBFE]/60 hover:bg-[#DBEAFE]",
+        ghost:
+          "text-[#1E293B] hover:bg-[#F1F5F9] hover:text-[#0F172A]",
+        danger:
+          "bg-[#D32F2F] text-white shadow-[0_1px_2px_rgba(211,47,47,0.18)] hover:bg-[#B71C1C] active:scale-[0.99]",
       },
       size: {
-        sm: "min-h-[36px] px-3 text-xs",
-        md: "min-h-[44px] sm:min-h-[38px] px-4 text-sm",
-        lg: "min-h-[44px] px-5 text-base",
+        sm: "min-h-[40px] px-3.5 text-[13px]",
+        md: "min-h-[44px] px-4 text-[clamp(0.875rem,0.12vw+0.84rem,0.9375rem)]",
+        lg: "min-h-[46px] px-6 text-[15px]",
       },
     },
     defaultVariants: {

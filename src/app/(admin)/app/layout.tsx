@@ -11,6 +11,9 @@ export default async function OwnerAppLayout({ children }: { children: React.Rea
   if (!session) {
     redirect("/auth/a02-access");
   }
+  if (!session.emailVerified) {
+    redirect("/auth/a01-join");
+  }
 
   let warehouses: { id: string; code: string; name: string }[] = [];
   let enabledModules: string[] = ["production", "job_work", "tools"];
@@ -50,6 +53,7 @@ export default async function OwnerAppLayout({ children }: { children: React.Rea
         companyName: session.legalName,
         warehouses,
         enabledModules,
+        setupRequired: !session.companyId,
       }}
     >
       {children}

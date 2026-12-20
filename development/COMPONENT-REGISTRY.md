@@ -1,5 +1,7 @@
 # MS Inventory Reusable Component Registry
 
+The A01 registration form restores pending verification from the server session and provides code entry, resend status and an email-change action. The A03 setup form links its field labels and focuses the first field rejected by validation.
+
 The consolidated app keeps shared UI under `src/components` and its tested offline fallback under `src/app/offline`. The Sync Centre reports connectivity and offline workspace availability. Pending counts and automatic replay require validated vault integration.
 
 

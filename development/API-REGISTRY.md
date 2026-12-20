@@ -1,5 +1,7 @@
 # API registry
 
+A01 exposes `POST /api/v1/auth/verify/resend` for the signed-in, unverified owner. It accepts the session email, enforces a PostgreSQL cooldown, and uses the existing local preview boundary. `POST /api/v1/auth/verify` replaces the verifying session token after successful verification.
+
 The root app serves liveness and readiness, owner identity, onboarding and the existing versioned routes under `/api/v1`. The new `POST /stock/quick` shares the command service with sync push. Device enrollment requires consent and issues a scoped lease. Revocation disables that lease through `POST /devices/{id}/revoke`. Sync readers and writers scope receipts to the authenticated owner. Snapshot distribution and live staff MFA remain open.
 
 

@@ -28,20 +28,20 @@ export default function WorkClosurePage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="W06" title="Scrap & work order closure" subtitle="Work orders can only close once residual WIP equals zero." offlineMode="Online" />
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2.5">WO</th><th className="px-4 py-2.5">Output</th><th className="px-4 py-2.5 text-right">Produced</th><th className="px-4 py-2.5 text-right">WIP Residual</th><th className="px-4 py-2.5">State</th><th className="px-4 py-2.5"></th></tr></thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
-            {runs.length === 0 ? <tr><td colSpan={6} className="px-4 py-6 text-center text-[#526579]">No work orders yet.</td></tr> : runs.map((r) => (
-              <tr key={r.id}>
-                <td className="px-4 py-2.5 font-mono text-[12px]">{r.order_number}</td>
-                <td className="px-4 py-2.5 font-medium">{r.output_name}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{r.produced_qty}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{formatInr(r.wip_balance)}</td>
-                <td className="px-4 py-2.5"><StatusPill tone={r.state === "closed" ? "success" : "warning"}>{r.state}</StatusPill></td>
-                <td className="px-4 py-2.5 text-right">{r.state !== "closed" && <button type="button" onClick={() => void closeRun(r.id)} className="text-[12px] font-medium text-[#0859B6] hover:underline">Close work order</button>}</td>
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">WO</th><th className="px-5 py-3.5">Output</th><th className="px-5 py-3.5 text-right">Produced</th><th className="px-5 py-3.5 text-right">WIP Residual</th><th className="px-5 py-3.5">State</th><th className="px-5 py-3.5"></th></tr></thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {runs.length === 0 ? <tr><td colSpan={6} className="px-5 py-10 text-center font-medium text-[#64748B]">No work orders yet.</td></tr> : runs.map((r) => (
+              <tr key={r.id} className="hover:bg-[#F8FAFC] transition-colors">
+                <td className="px-5 py-3.5 font-mono text-[12px]">{r.order_number}</td>
+                <td className="px-5 py-3.5 font-medium">{r.output_name}</td>
+                <td className="px-5 py-3.5 text-right tabular-nums">{r.produced_qty}</td>
+                <td className="px-5 py-3.5 text-right tabular-nums">{formatInr(r.wip_balance)}</td>
+                <td className="px-5 py-3.5"><StatusPill tone={r.state === "closed" ? "success" : "warning"}>{r.state}</StatusPill></td>
+                <td className="px-5 py-3.5 text-right">{r.state !== "closed" && <button type="button" onClick={() => void closeRun(r.id)} className="text-[13px] font-bold text-[#0057A8] hover:text-[#005097] hover:underline cursor-pointer">Close work order</button>}</td>
               </tr>
             ))}
           </tbody>

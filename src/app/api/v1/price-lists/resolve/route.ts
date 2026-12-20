@@ -1,1 +1,1 @@
-export { snapshot as POST } from "@/server/catalog/pricing"
+export { snapshot as POST } from "@/server/catalog/pricing";

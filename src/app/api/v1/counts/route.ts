@@ -12,27 +12,28 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response;
   try {
     const data = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
-      const [sessions, lines] = await Promise.all([
-        client.query(
-          `SELECT cs.id, cs.number, cs.state, cs.blind, cs.cutoff_rev::text, cs.started_at, cs.closed_at,
-                  w.name AS warehouse_name
-           FROM inv.count_session cs
-           JOIN inv.warehouse w ON (w.company_id, w.id) = (cs.company_id, cs.warehouse_id)
-           WHERE cs.company_id = $1 ORDER BY cs.started_at DESC LIMIT 30`,
-          [auth.session.companyId],
-        ),
-        client.query(
-          `SELECT cl.id, cl.count_id, cl.key_id, cl.location_id, cl.expected_qty::text,
-                  cl.observed_qty::text, cl.variance_qty::text,
-                  i.sku, i.name AS item_name, l.code AS location_code
-           FROM inv.count_line cl
-           JOIN inv.stock_key sk ON (sk.company_id, sk.id) = (cl.company_id, cl.key_id)
-           JOIN inv.item i ON (i.company_id, i.id) = (sk.company_id, sk.item_id)
-           JOIN inv.location l ON (l.company_id, l.id) = (cl.company_id, cl.location_id)
-           WHERE cl.company_id = $1 ORDER BY i.name ASC LIMIT 300`,
-          [auth.session.companyId],
-        ),
-      ]);
+      const sessions = await client.query(
+        `SELECT cs.id, cs.number, cs.state, cs.blind, cs.cutoff_rev::text, cs.started_at, cs.closed_at,
+                w.name AS warehouse_name
+         FROM inv.count_session cs
+         JOIN inv.warehouse w ON (w.company_id, w.id) = (cs.company_id, cs.warehouse_id)
+         WHERE cs.company_id = $1 ORDER BY cs.started_at DESC LIMIT 30`,
+        [auth.session.companyId],
+      );
+      const lines = await client.query(
+        `SELECT cl.id, cl.count_id, cl.key_id, cl.location_id,
+                CASE WHEN cs.blind AND cs.state <> 'closed' THEN NULL ELSE cl.expected_qty::text END AS expected_qty,
+                cl.observed_qty::text,
+                CASE WHEN cs.blind AND cs.state <> 'closed' THEN NULL ELSE cl.variance_qty::text END AS variance_qty,
+                i.sku, i.name AS item_name, l.code AS location_code
+         FROM inv.count_line cl
+         JOIN inv.count_session cs ON (cs.company_id, cs.id) = (cl.company_id, cl.count_id)
+         JOIN inv.stock_key sk ON (sk.company_id, sk.id) = (cl.company_id, cl.key_id)
+         JOIN inv.item i ON (i.company_id, i.id) = (sk.company_id, sk.item_id)
+         JOIN inv.location l ON (l.company_id, l.id) = (cl.company_id, cl.location_id)
+         WHERE cl.company_id = $1 ORDER BY i.name ASC LIMIT 300`,
+        [auth.session.companyId],
+      );
       return { sessions: sessions.rows, lines: lines.rows };
     });
     return NextResponse.json({ ok: true, ...data });
@@ -89,17 +90,31 @@ export async function POST(req: NextRequest) {
       if (parsed.data.action === "observe") {
         const obs = D(parsed.data.observedQty);
         if (obs.lt(0)) throw new AppError("INVALID_QTY", "Observed quantity cannot be negative.", 400);
+        const sess = (await client.query<{ state: string }>(
+          `SELECT cs.state FROM inv.count_line cl
+           JOIN inv.count_session cs ON (cs.company_id, cs.id) = (cl.company_id, cl.count_id)
+           WHERE cl.company_id = $1 AND cl.id = $2 FOR UPDATE OF cs`,
+          [auth.session.companyId, parsed.data.countLineId],
+        )).rows[0];
+        if (!sess) throw new AppError("COUNT_LINE_NOT_FOUND", "Count line not found.", 404);
+        if (sess.state === "closed") throw new AppError("COUNT_CLOSED", "Cannot modify a closed count session.", 409);
         const upd = await client.query(
           `UPDATE inv.count_line
            SET observed_qty = $3, variance_qty = $3::numeric - expected_qty, counted_at = now()
            WHERE company_id = $1 AND id = $2
-           RETURNING id, expected_qty::text, observed_qty::text, variance_qty::text`,
+           RETURNING id, observed_qty::text`,
           [auth.session.companyId, parsed.data.countLineId, q6(obs)],
         );
         return { line: upd.rows[0] };
       }
 
       const countId = parsed.data.countId;
+      const countRow = (await client.query<{ state: string }>(
+        "SELECT state FROM inv.count_session WHERE company_id = $1 AND id = $2 FOR UPDATE",
+        [auth.session.companyId, countId],
+      )).rows[0];
+      if (!countRow) throw new AppError("COUNT_NOT_FOUND", "Count session not found.", 404);
+      if (countRow.state === "closed") throw new AppError("COUNT_CLOSED", "This count session is already closed.", 409);
       const lines = (await client.query<{ id: string; key_id: string; location_id: string; expected_qty: string; observed_qty: string | null; item_id: string; unit_id: string }>(
         `SELECT cl.id, cl.key_id, cl.location_id, cl.expected_qty::text, cl.observed_qty::text,
                 sk.item_id, i.base_unit_id AS unit_id
@@ -138,7 +153,7 @@ export async function POST(req: NextRequest) {
       await client.query("UPDATE inv.count_session SET state = 'closed', closed_at = now() WHERE company_id = $1 AND id = $2", [auth.session.companyId, countId]);
       return { closed: true, adjusted };
     });
-    return NextResponse.json({ ok: true, ...out });
+    return NextResponse.json({ ok: true, ...out }, { status: parsed.data.action === "start" ? 201 : 200 });
   } catch (err) {
     return handleApiError(err);
   }

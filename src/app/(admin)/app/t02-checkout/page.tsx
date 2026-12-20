@@ -16,7 +16,7 @@ export default function ToolIssuePage() {
   const [checkouts, setCheckouts] = useState<Checkout[]>([]);
   const [keyId, setKeyId] = useState("");
   const [employeeId, setEmployeeId] = useState("");
-  const [dueOn, setDueOn] = useState(() => new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10));
+  const [dueOn, setDueOn] = useState("");
 
   const load = useCallback(async () => {
     const [tr, br] = await Promise.all([fetch("/api/v1/tools"), fetch("/api/v1/meta/bootstrap")]);
@@ -25,6 +25,7 @@ export default function ToolIssuePage() {
     setAssets(tj.assets ?? []);
     setCheckouts(tj.checkouts ?? []);
     setEmps(bj.employees ?? []);
+    setDueOn((prev) => prev || new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10));
     if (tj.assets?.[0] && !keyId) setKeyId(tj.assets[0].key_id);
     if (bj.employees?.[0] && !employeeId) setEmployeeId(bj.employees[0].id);
   }, [keyId, employeeId]);
@@ -41,20 +42,20 @@ export default function ToolIssuePage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="T02" title="Tool issue" subtitle="Unique open-checkout guard blocks duplicate issues or damaged tools." offlineMode="Queue" />
-      <form onSubmit={submit} className="grid gap-3 rounded-[6px] border border-[#E1E7EF] bg-white p-5 sm:grid-cols-4">
-        <select required value={keyId} onChange={(e) => setKeyId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{assets.map((a) => <option key={a.key_id} value={a.key_id}>{a.tag} · {a.item_name} ({a.condition})</option>)}</select>
-        <select required value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] bg-white px-3 text-[13px]">{emps.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.code})</option>)}</select>
-        <input required type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} className="h-10 rounded-[6px] border border-[#E1E7EF] px-3 text-[13px]" />
-        <button type="submit" disabled={!keyId || !employeeId} className="h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Issue tool</button>
+      <form onSubmit={submit} className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-4">
+        <select required value={keyId} onChange={(e) => setKeyId(e.target.value)} className="ds-control text-[14px]">{assets.map((a) => <option key={a.key_id} value={a.key_id}>{a.tag} · {a.item_name} ({a.condition})</option>)}</select>
+        <select required value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} className="ds-control text-[14px]">{emps.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.code})</option>)}</select>
+        <input required type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} className="ds-control text-[14px]" />
+        <button type="submit" disabled={!keyId || !employeeId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Issue tool</button>
       </form>
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E1E7EF] bg-[#F5F7FA] text-[12px] uppercase text-[#526579]"><tr><th className="px-4 py-2.5">Tag</th><th className="px-4 py-2.5">Employee</th><th className="px-4 py-2.5">Due Date</th><th className="px-4 py-2.5">Status</th></tr></thead>
-          <tbody className="divide-y divide-[#E1E7EF]">
-            {checkouts.length === 0 ? <tr><td colSpan={4} className="px-4 py-6 text-center text-[#526579]">No checkouts yet.</td></tr> : checkouts.map((c) => (
-              <tr key={`${c.issue_doc}-${c.tag}`}><td className="px-4 py-2.5 font-mono text-[12px]">{c.tag}</td><td className="px-4 py-2.5">{c.employee_name}</td><td className="px-4 py-2.5">{c.due_on}</td><td className="px-4 py-2.5"><StatusPill tone={c.return_doc ? "success" : "warning"}>{c.return_doc ? "Returned" : "Checked out"}</StatusPill></td></tr>
+      <div className="ds-table-wrap">
+        <table className="w-full text-left text-[14px]">
+          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">Tag</th><th className="px-5 py-3.5">Employee</th><th className="px-5 py-3.5">Due Date</th><th className="px-5 py-3.5">Status</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {checkouts.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#64748B]">No checkouts yet.</td></tr> : checkouts.map((c) => (
+              <tr key={`${c.issue_doc}-${c.tag}`}><td className="px-5 py-3.5 font-mono text-[12px]">{c.tag}</td><td className="px-5 py-3.5">{c.employee_name}</td><td className="px-5 py-3.5">{c.due_on}</td><td className="px-5 py-3.5"><StatusPill tone={c.return_doc ? "success" : "warning"}>{c.return_doc ? "Returned" : "Checked out"}</StatusPill></td></tr>
             ))}
           </tbody>
         </table>

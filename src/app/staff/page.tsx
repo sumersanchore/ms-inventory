@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ShieldAlert } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Staff Console",
@@ -7,9 +8,14 @@ export const metadata: Metadata = {
 
 export default function StaffPage() {
   return (
-    <section className="mx-auto max-w-md rounded-md border bg-white p-6">
-      <h1 className="text-lg font-semibold">Isolated Staff Console</h1>
-      <p className="mt-3 text-sm">Staff access requires an isolated MFA service. Access is currently unavailable.</p>
+    <section className="mx-auto my-8 max-w-lg rounded-[24px] border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center shadow-[var(--shadow-card)]">
+      <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-[18px] border border-[#FECACA] bg-[#FEF2F2] text-[#D32F2F]">
+        <ShieldAlert className="h-7 w-7" strokeWidth={1.75} />
+      </div>
+      <h1 className="type-card-heading">Isolated Staff Console</h1>
+      <p className="mt-2.5 text-[15px] font-medium leading-relaxed text-[#64748B]">
+        Staff access requires an isolated MFA service. Access is currently unavailable.
+      </p>
     </section>
   );
 }

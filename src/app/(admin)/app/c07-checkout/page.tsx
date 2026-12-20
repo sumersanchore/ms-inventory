@@ -23,35 +23,35 @@ export default function PlanCheckoutPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="C07" title="Plan & checkout" subtitle="One company per subscription. Payment gateway runs in sandbox simulation until live keys are configured." offlineMode="Online" />
-      <div className="rounded-[6px] border border-[#E1E7EF] bg-white p-5">
+      <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)]">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[13px] text-[#526579]">Current subscription</p>
+            <p className="text-[13px] text-[#64748B]">Current subscription</p>
             <p className="text-[18px] font-semibold mt-0.5 capitalize">{sub?.state ?? "trial"}</p>
           </div>
           <StatusPill tone="success">{sub?.state === "trial" ? "14-day pilot trial" : sub?.state ?? "Active"}</StatusPill>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3 text-[13px]">
-          <div className="rounded bg-[#F5F7FA] p-3">Warehouses allowance: <strong>{sub?.limits?.warehouses ?? 2}</strong></div>
-          <div className="rounded bg-[#F5F7FA] p-3">Active SKUs allowance: <strong>{sub?.limits?.skus ?? 10000}</strong></div>
-          <div className="rounded bg-[#F5F7FA] p-3">Monthly docs: <strong>{sub?.limits?.movement_documents ?? 5000}</strong></div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3 text-[14px]">
+          <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">Warehouses allowance: <strong className="font-bold text-[#0F172A]">{sub?.limits?.warehouses ?? 2}</strong></div>
+          <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">Active SKUs allowance: <strong className="font-bold text-[#0F172A]">{sub?.limits?.skus ?? 10000}</strong></div>
+          <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">Monthly docs: <strong className="font-bold text-[#0F172A]">{sub?.limits?.movement_documents ?? 5000}</strong></div>
         </div>
       </div>
 
-      {notice && <div className="rounded-[6px] border border-[#A15C05]/30 bg-[#FFF5E5] px-4 py-3 text-[13px] text-[#A15C05]">{notice}</div>}
+      {notice && <div className="rounded-[12px] border border-[#92400E]/30 bg-[#FFFBEB] px-4 py-3 text-[13px] text-[#92400E]">{notice}</div>}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-[6px] border border-[#E1E7EF] bg-white p-5">
-          <h2 className="text-[16px] font-semibold">Monthly Pilot Plan</h2>
-          <p className="mt-1 text-[24px] font-semibold tabular-nums">₹499 <span className="text-[13px] font-normal text-[#526579]">/ month + GST</span></p>
-          <button type="button" onClick={() => void selectPlan("monthly_499")} className="mt-4 h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Continue to sandbox checkout</button>
+        <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-card)]">
+          <h2 className="text-[18px] font-bold tracking-[-0.03em] text-[#0F172A]">Monthly Pilot Plan</h2>
+          <p className="mt-1.5 text-[clamp(1.5rem,1vw+1.1rem,2rem)] font-extrabold tracking-[-0.04em] text-[#0F172A] tabular-nums">₹499 <span className="text-[14px] font-medium text-[#64748B]">/ month + GST</span></p>
+          <button type="button" onClick={() => void selectPlan("monthly_499")} className="mt-5 min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Continue to sandbox checkout</button>
         </div>
-        <div className="rounded-[6px] border border-[#0859B6] bg-white p-5">
-          <h2 className="text-[16px] font-semibold">Annual Pilot Plan</h2>
-          <p className="mt-1 text-[24px] font-semibold tabular-nums">₹4,999 <span className="text-[13px] font-normal text-[#526579]">/ year + GST</span></p>
-          <button type="button" onClick={() => void selectPlan("annual_4999")} className="mt-4 h-10 rounded-[6px] bg-[#0859B6] px-4 text-[13px] font-medium text-white">Continue to sandbox checkout</button>
+        <div className="rounded-[18px] border-2 border-[#0057A8] bg-[#FFFFFF] p-6 shadow-[var(--shadow-card)]">
+          <h2 className="text-[18px] font-bold tracking-[-0.03em] text-[#0F172A]">Annual Pilot Plan</h2>
+          <p className="mt-1.5 text-[clamp(1.5rem,1vw+1.1rem,2rem)] font-extrabold tracking-[-0.04em] text-[#0057A8] tabular-nums">₹4,999 <span className="text-[14px] font-medium text-[#64748B]">/ year + GST</span></p>
+          <button type="button" onClick={() => void selectPlan("annual_4999")} className="mt-5 min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Continue to sandbox checkout</button>
         </div>
       </div>
     </div>

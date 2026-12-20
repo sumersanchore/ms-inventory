@@ -28,16 +28,14 @@ export async function GET(req: NextRequest) {
         );
         return { match: hit.rows[0] ?? null };
       }
-      const [templates, items] = await Promise.all([
-        client.query("SELECT * FROM inv.label_template WHERE company_id = $1 ORDER BY is_default DESC, name ASC", [auth.session.companyId]),
-        client.query(
-          `SELECT i.id, i.sku, i.name, u.symbol AS unit_symbol,
-                  coalesce((SELECT bc.code FROM inv.barcode bc WHERE bc.company_id = i.company_id AND bc.item_id = i.id LIMIT 1), i.sku) AS code
-           FROM inv.item i JOIN inv.unit u ON (u.company_id, u.id) = (i.company_id, i.base_unit_id)
-           WHERE i.company_id = $1 AND i.archived_at IS NULL ORDER BY i.name ASC LIMIT 200`,
-          [auth.session.companyId],
-        ),
-      ]);
+      const templates = await client.query("SELECT * FROM inv.label_template WHERE company_id = $1 ORDER BY is_default DESC, name ASC", [auth.session.companyId]);
+      const items = await client.query(
+        `SELECT i.id, i.sku, i.name, u.symbol AS unit_symbol,
+                coalesce((SELECT bc.code FROM inv.barcode bc WHERE bc.company_id = i.company_id AND bc.item_id = i.id LIMIT 1), i.sku) AS code
+         FROM inv.item i JOIN inv.unit u ON (u.company_id, u.id) = (i.company_id, i.base_unit_id)
+         WHERE i.company_id = $1 AND i.archived_at IS NULL ORDER BY i.name ASC LIMIT 200`,
+        [auth.session.companyId],
+      );
       return { templates: templates.rows, items: items.rows };
     });
     return NextResponse.json({ ok: true, ...data });

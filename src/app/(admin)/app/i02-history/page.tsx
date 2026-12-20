@@ -47,7 +47,7 @@ export default function StockLedgerPage() {
   useScheduledLoad(load);
 
   const columns: ColumnDef<LedgerRow>[] = [
-    { key: "rev", header: "Rev/Leg", csvValue: (r) => `${r.rev}.${r.leg}`, render: (r) => <span className="font-mono text-[12px] text-[#526579]">{r.rev}.{r.leg}</span> },
+    { key: "rev", header: "Rev/Leg", csvValue: (r) => `${r.rev}.${r.leg}`, render: (r) => <span className="font-mono text-[12px] text-[#64748B]">{r.rev}.{r.leg}</span> },
     { key: "date", header: "Date", csvValue: (r) => r.business_date, render: (r) => r.business_date },
     {
       key: "doc",
@@ -55,12 +55,12 @@ export default function StockLedgerPage() {
       csvValue: (r) => r.doc_number,
       render: (r) => (
         <div>
-          <p className="font-mono text-[12px] font-medium text-[#0859B6]">{r.doc_number}</p>
-          <p className="text-[11px] text-[#526579]">{r.doc_kind.replaceAll("_", " ")}{r.reason ? ` · ${r.reason}` : ""}</p>
+          <p className="font-mono text-[12px] font-medium text-[#0057A8]">{r.doc_number}</p>
+          <p className="text-[11px] text-[#64748B]">{r.doc_kind.replaceAll("_", " ")}{r.reason ? ` · ${r.reason}` : ""}</p>
         </div>
       ),
     },
-    { key: "item", header: "Item", csvValue: (r) => `${r.sku} ${r.item_name}`, render: (r) => <span className="font-medium">{r.item_name} <span className="font-mono text-[11px] text-[#526579]">{r.sku}</span></span> },
+    { key: "item", header: "Item", csvValue: (r) => `${r.sku} ${r.item_name}`, render: (r) => <span className="font-medium">{r.item_name} <span className="font-mono text-[11px] text-[#64748B]">{r.sku}</span></span> },
     { key: "loc", header: "Location", csvValue: (r) => r.location_code, render: (r) => <StatusPill tone="neutral">{r.location_code} ({r.bucket})</StatusPill> },
     {
       key: "delta",
@@ -68,7 +68,7 @@ export default function StockLedgerPage() {
       align: "right",
       csvValue: (r) => r.delta,
       render: (r) => (
-        <span className={`font-semibold ${Number(r.delta) > 0 ? "text-[#11664D]" : "text-[#A12222]"}`}>
+        <span className={`font-semibold ${Number(r.delta) > 0 ? "text-[#11664D]" : "text-[#D32F2F]"}`}>
           {Number(r.delta) > 0 ? "+" : ""}{formatQtyDisplay(r.delta)} {r.unit_symbol}
         </span>
       ),
@@ -77,7 +77,7 @@ export default function StockLedgerPage() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader screenId="I02" title="Stock ledger" subtitle="Immutable append-only movement journal ordered by revision and leg." offlineMode="Cached" />
       <DataTable rows={rows} columns={columns} loading={loading} error={error} onRetry={() => void load()} exportName="ms-inventory-ledger" emptyTitle="No movements posted yet" emptyDescription="Every confirmed receipt, issue, transfer, production run, and dispatch appears here." />
     </div>

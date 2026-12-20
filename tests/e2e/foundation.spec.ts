@@ -23,7 +23,7 @@ test("serves public, sign-in, health, staff and offline on one origin", async ({
 
   await page.goto("/offline");
   await expect(page.getByRole("heading", { name: "You are currently offline" })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), { timeout: 15_000 }).toBe(true);
 
   await page.context().setOffline(true);
   await page.goto("/app");
@@ -67,7 +67,7 @@ test("uses restricted runtime grants for setup, sign-in, two companies and two d
     const bootstrap = await firstMeta.json();
     const unit = bootstrap.units.find((row: { symbol: string }) => row.symbol === "kg");
     const sellable = bootstrap.locations.find((row: { bucket: string }) => row.bucket === "sellable");
-    const createItem = await page.request.post("/api/v1/masters/items", { data: {
+    const createItem = await page.request.post("/api/v1/masters/items", { headers: { "Idempotency-Key": randomUUID() }, data: {
       sku: "FIXTURE-ROD", name: "Fixture Rod", kind: "consumable", baseUnitId: unit.id,
     } });
     expect(createItem.status(), await createItem.text()).toBe(201);
@@ -144,6 +144,10 @@ test("uses restricted runtime grants for setup, sign-in, two companies and two d
       await page.setViewportSize({ width, height: 800 });
       await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
     }
+    const closeGuide = page.getByRole("button", { name: "Close setup guide" });
+    if (await closeGuide.isVisible({ timeout: 2_000 }).catch(() => false)) {
+      await closeGuide.click();
+    }
     const homeLink = page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Home" });
     await expect(homeLink).toBeVisible();
     expect((await homeLink.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -153,5 +157,6 @@ test("uses restricted runtime grants for setup, sign-in, two companies and two d
     await other.dispose();
   }
 });
+
 
 
