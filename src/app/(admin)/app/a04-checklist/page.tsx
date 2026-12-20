@@ -177,7 +177,7 @@ export default function SetupChecklistPage() {
                     />
                   )}
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <div className="flex items-start gap-2.5 sm:items-center">
                       <span
                         className={`inline-flex h-6 min-w-[28px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-bold tabular-nums ${
                           task.done
@@ -188,7 +188,7 @@ export default function SetupChecklistPage() {
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                       <span
-                        className={`text-[15px] font-bold leading-snug ${
+                        className={`min-w-0 text-[15px] font-bold leading-snug ${
                           task.done ? "text-[#11664D]" : "text-[#0F172A]"
                         }`}
                       >
