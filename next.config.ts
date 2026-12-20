@@ -4,11 +4,8 @@ const isVercel = process.env.VERCEL === "1";
 
 const nextConfig: NextConfig = {
   ...(isVercel ? {} : { output: "standalone" }),
-<<<<<<< HEAD
-=======
   agentRules: false,
   experimental: { agentUpgrade: false },
->>>>>>> 2240cc953cc8482bf9652b413fa0a2c7eacb7778
   outputFileTracingIncludes: {
     "/api/v1/ready": ["./src/database/migrations/*.sql"],
   },

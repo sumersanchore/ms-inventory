@@ -1,10 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-<<<<<<< HEAD
   "installCommand": "npm ci --include=dev",
-=======
-  "installCommand": "npm ci",
->>>>>>> 2240cc953cc8482bf9652b413fa0a2c7eacb7778
   "buildCommand": "npm run build"
 }
