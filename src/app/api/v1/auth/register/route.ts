@@ -2,8 +2,9 @@ import { randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSharedPool } from "@/server/runtime";
-import { checkRateLimit, createSecretToken, hashPassword, identityPreviewEnabled, OWNER_COOKIE, setSecureSessionCookie, sha256 } from "@/server/auth";
+import { checkRateLimit, checkSameOrigin, createSecretToken, hashPassword, OWNER_COOKIE, setSecureSessionCookie, sha256 } from "@/server/auth";
 import { handleApiError, parseJsonBody } from "@/server/api";
+import { getVerificationDelivery, sendVerificationEmail, verificationDeliveryUnavailable } from "@/server/verification-email";
 
 export const runtime = "nodejs";
 
@@ -15,12 +16,12 @@ const schema = z.strictObject({
 });
 
 export async function POST(req: NextRequest) {
+  if (!checkSameOrigin(req)) return NextResponse.json({ ok: false, code: "ORIGIN_DENIED" }, { status: 403 });
   const parsed = await parseJsonBody(req, schema);
   if (!parsed.ok) return parsed.response;
 
-  if (!identityPreviewEnabled()) {
-    return NextResponse.json({ ok: false, code: "DELIVERY_UNAVAILABLE", message: "Account verification delivery is unavailable." }, { status: 503 });
-  }
+  const delivery = getVerificationDelivery();
+  if (!delivery) return verificationDeliveryUnavailable();
   const pool = getSharedPool();
   if (!pool) return NextResponse.json({ ok: false, code: "SERVICE_UNAVAILABLE", message: "Database unavailable" }, { status: 503 });
 
@@ -29,20 +30,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, code: "RATE_LIMITED", message: "Too many attempts. Wait a few minutes." }, { status: 429 });
   }
 
+  const { email, name, password } = parsed.data;
+  const registrationResponse = { ok: true, email, verificationRequired: true, deliveryMode: delivery.mode };
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const code = String(randomInt(100000, 1000000));
     const { rows: [principal] } = await client.query<{ principal_id: string | null; conflict: boolean }>(
       "SELECT * FROM inv.auth_register_owner($1, $2, $3, $4, $5)",
-      [parsed.data.name, parsed.data.email, hashPassword(parsed.data.password), "terms-2026-12", sha256(code)],
+      [name, email, hashPassword(password), "terms-2026-12", sha256(code)],
     );
     if (!principal?.principal_id || principal.conflict) {
       await client.query("ROLLBACK");
-      return NextResponse.json(
-        { ok: true, email: parsed.data.email, verificationRequired: true, deliveryMode: "sandbox_preview" },
-        { status: 201 },
-      );
+      return NextResponse.json(registrationResponse, { status: 201 });
+    }
+    if (delivery.mode === "email") {
+      if (!await sendVerificationEmail(delivery, email, code)) {
+        await client.query("ROLLBACK");
+        return verificationDeliveryUnavailable();
+      }
+      await client.query("COMMIT");
+      return NextResponse.json(registrationResponse, { status: 201 });
     }
     const principalId = principal.principal_id;
     const token = createSecretToken();
@@ -51,11 +59,8 @@ export async function POST(req: NextRequest) {
 
     const res = NextResponse.json(
       {
-        ok: true,
+        ...registrationResponse,
         principalId,
-        email: parsed.data.email,
-        verificationRequired: true,
-        deliveryMode: "sandbox_preview",
         verificationCodePreview: code,
       },
       { status: 201 },

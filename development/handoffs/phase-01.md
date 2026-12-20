@@ -20,4 +20,10 @@ The [acceptance copy](phase-01-acceptance.csv) retains the original scenario IDs
 
 The clean npm lockfile install succeeded. The kit audit matched 27 file digests, 78 screen IDs and 62 acceptance rows. The separate Chromium reference outbox check passed with simulated delivery. It exercised a paused connection, ordered dependencies and a retained pending command.
 
+## Hosted registration follow-up
+
+A01 registration and resend now support Resend. The hosted API excludes preview codes, and the browser authenticates with the submitted password before verification. Existing PostgreSQL brokers, grants and migrations are compatible. Revert to the prior compatible application build if needed. Owners whose email arrives after an ambiguous commit can retry registration or sign in and request another code. Hosted recovery remains open.
+
+Lint, browser boundaries, type checks, the standalone build, two disposable PostgreSQL tests and the registration and offline sync Chromium tests passed. Provider requests and failures were simulated in Vitest. The live Vercel readiness endpoint reported `database: down` before redeployment. Ops owns restoring PostgreSQL connectivity and configuring a verified sender and sending key. Engineering owns exercising delivery, verification and resend with controlled mailboxes after deployment. No live test accounts were created and phase sign-off remains pending.
+
 Development mode and production mode both served liveness on port 3000. A separate disposable development database verified db:setup, its idempotent repeat, db:status with zero pending or drifted migrations, and db:seed. The Chromium catalog fixture confirmed 1,480 kg and INR 88,800 for the opening import, with identical document IDs on replay.

@@ -1,6 +1,6 @@
 # API registry
 
-A01 exposes `POST /api/v1/auth/verify/resend` for the signed-in, unverified owner. It accepts the session email, enforces a PostgreSQL cooldown, and uses the existing local preview boundary. `POST /api/v1/auth/verify` replaces the verifying session token after successful verification.
+A01 exposes `POST /api/v1/auth/verify/resend` for the signed-in, unverified owner. It accepts the session email and enforces a PostgreSQL cooldown. Hosted registration and resend use Resend when configured. The hosted signup response contains no session or verification code. The registration UI starts a normal password session before accepting the code. `POST /api/v1/auth/verify` replaces the verifying session token after successful verification.
 
 The root app serves liveness and readiness, owner identity, onboarding and the existing versioned routes under `/api/v1`. The new `POST /stock/quick` shares the command service with sync push. Device enrollment requires consent and issues a scoped lease. Revocation disables that lease through `POST /devices/{id}/revoke`. Sync readers and writers scope receipts to the authenticated owner. Snapshot distribution and live staff MFA remain open.
 
@@ -40,7 +40,7 @@ Screen operations are planned. Paths below are relative to `/api/v1`. The screen
 
 | ID | Primary route or command | Offline | Status |
 |---|---|---|---|
-| A01 | `POST /auth/register` | Online | Not Started |
+| A01 | `POST /auth/register` | Online | Implemented |
 | A02 | `POST /auth/session` | Online | Not Started |
 | A03 | `POST /onboarding/company` | Online | Not Started |
 | A04 | `PATCH /onboarding/checklist` | Online | Not Started |

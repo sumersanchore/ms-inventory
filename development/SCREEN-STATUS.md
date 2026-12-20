@@ -16,7 +16,7 @@ Update status and link evidence against the ID after each review. Use [project s
 
 | ID | Screen | UI route | Primary action | Offline | Status | Evidence |
 |---|---|---|---|---|---|---|
-| A01 | Register | `/auth/a01-join` | Create account | Online | In Progress | Local preview and verification API exercised |
+| A01 | Register | `/auth/a01-join` | Create account | Online | In Progress | Local verification exercised. Hosted email adapter implemented with simulated provider responses. Live delivery pending |
 | A02 | Sign in and recovery | `/auth/a02-access` | Sign in | Online | In Progress | Browser sign-in and session revocation exercised |
 | A03 | Business setup | `/app/a03-setup` | Save company | Online | In Progress | Restricted-role provisioning and setup-ID retry exercised |
 | A04 | Setup checklist | `/app/a04-checklist` | Continue setup | Online | In Progress | Checklist screen wired. Skip/resume and stale tab review pending |

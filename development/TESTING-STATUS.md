@@ -2,6 +2,8 @@
 
 The active verification entry point is `npm run verify`. Use the [Phase 01 handoff](handoffs/phase-01.md) and its acceptance copy for the current Windows and PostgreSQL evidence. Docker and release approval remain open.
 
+A01 hosted registration and resend checks used mocked Resend responses. The browser registration and offline replay regressions passed against disposable PostgreSQL using loopback preview. Live Vercel readiness reported the database down. Ops owns connectivity and sender setup before Engineering can verify delivery on the release candidate.
+
 
 ## Phase 00 evidence - 20 December 2026
 

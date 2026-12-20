@@ -1,5 +1,7 @@
 # Decisions and open risks
 
+- A01 hosted registration and verification resend use the Resend HTTPS API. Keep verification mandatory before company setup. Store only the code hash in PostgreSQL and roll back issuance if delivery cannot be confirmed by the provider. The provider request has a four-second deadline to bound transaction time. If the provider accepts the message but the application cannot commit issuance, the owner can retry registration or use resend. Engineering owns verification of provider outage and ambiguous delivery behavior on the release candidate. Ops owns the sender domain, Vercel settings and remote PostgreSQL connectivity.
+
 - Continue implementation in phase order after technical checks. Keep human release approval separate and pending until it is given. This reconciles the owner's request for automatic continuation with the repository's signed release handoff.
 - Keep the existing local identity preview for A01 verification and resend. Live credentials and provider selection remain open. Migration 013 adds a restricted resend broker and preserves previously recorded migrations.
 

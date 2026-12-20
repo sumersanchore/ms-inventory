@@ -9,7 +9,7 @@ import { useToast } from "@/components/toast-provider";
 export default function RegistrationForm({ pendingEmail }: { pendingEmail?: string }) {
   const router = useRouter();
   const toast = useToast();
-  const [step, setStep] = useState<"register" | "verify">(pendingEmail ? "verify" : "register");
+  const [step, setStep] = useState<"register" | "verify" | "sign-in">(pendingEmail ? "verify" : "register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState(pendingEmail ?? "");
   const [password, setPassword] = useState("");
@@ -58,6 +58,7 @@ export default function RegistrationForm({ pendingEmail }: { pendingEmail?: stri
         ok?: boolean;
         message?: string;
         email?: string;
+        deliveryMode?: "email" | "sandbox_preview";
         verificationCodePreview?: string;
       };
       if (!res.ok || !data.ok) {
@@ -69,6 +70,18 @@ export default function RegistrationForm({ pendingEmail }: { pendingEmail?: stri
       setCode("");
       setPassword("");
       startResendTimer(60);
+      if (data.deliveryMode === "email") {
+        // Use the submitted credentials so signing up never grants an existing account's session.
+        setStep("sign-in");
+        const session = await fetch("/api/v1/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        if (!session.ok) return;
+        const { redirectTo } = (await session.json()) as { redirectTo?: string };
+        if (redirectTo !== "/auth/a01-join") return;
+      }
       setStep("verify");
     } catch {
       setError("Network error. Please check your connection and retry.");
@@ -276,6 +289,16 @@ export default function RegistrationForm({ pendingEmail }: { pendingEmail?: stri
                 </button>
               </form>
             </>
+          ) : step === "sign-in" ? (
+            <div>
+              <h1 className="type-page-title">Continue to sign in</h1>
+              <p className="mt-2 text-[15px] text-[#64748B]">
+                If you requested a new account, check your email for a verification code. Sign in to enter the code or request another one.
+              </p>
+              <Link href="/auth/a02-access" className="mt-6 inline-flex min-h-[44px] items-center font-semibold text-[#0057A8]">
+                Sign in
+              </Link>
+            </div>
           ) : (
             <>
               <div className="flex items-center gap-3">

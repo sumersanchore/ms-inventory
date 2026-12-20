@@ -22,7 +22,7 @@ npm run db:setup
 npm run dev
 ```
 
-`db:setup` initializes the migration registry and applies pending migrations to the confirmed database. It leaves the database and its contents in place on repeat runs. Local enrollment and recovery codes appear as development previews. A deployed environment requires a real delivery integration before registration and reset delivery can be enabled.
+`db:setup` initializes the migration registry and applies pending migrations to the confirmed database. It leaves the database and its contents in place on repeat runs. Local enrollment and recovery codes appear as development previews.
 
 | Area | Local URL |
 |---|---|
@@ -32,6 +32,12 @@ npm run dev
 | Liveness | http://localhost:3000/api/v1/health |
 | Readiness | http://localhost:3000/api/v1/ready |
 | Offline shell | http://localhost:3000/offline |
+
+## Hosted owner registration
+
+In the Vercel project's Production environment variables, set `APP_ORIGIN` to the deployed HTTPS origin, `IDENTITY_RESEND_API_KEY` to a Resend sending key, and `IDENTITY_EMAIL_FROM` to a sender address from a verified Resend domain. Keep the API key in Vercel's secret settings. Redeploy the application and verify registration and resend with a mailbox you control.
+
+Hosted registration and resend email the code to the owner. Sign-in uses email and password. Hosted password recovery needs its own email delivery integration.
 
 ## Build and verify
 

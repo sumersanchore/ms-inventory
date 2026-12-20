@@ -33,7 +33,10 @@ async function main(): Promise<void> {
   const release = (command === "migrate" || command === "seed")
     && process.env.MS_RELEASE_DB === database
     && (env.PG_SSL_MODE === "verify-full" || (database === "postgres" && env.PG_SSL_MODE === "require"));
-  const allowedUser = target.username === "inv_migrator" || (release && target.username === "postgres")
+  const isSupabasePooler = target.hostname.endsWith(".pooler.supabase.com");
+  const allowedUser = target.username === "inv_migrator"
+    || (isSupabasePooler && /^inv_migrator\.[a-z0-9]+$/i.test(target.username))
+    || (release && (target.username === "postgres" || (isSupabasePooler && /^postgres\.[a-z0-9]+$/i.test(target.username))))
     || (command === "seed" && database === "postgres" && env.PG_SSL_MODE === "require" && env.NODE_ENV !== "production");
   if (command !== "status" && (!allowedUser || target.search
       || (!isolated && !release && !(command === "seed" && database === "postgres" && env.NODE_ENV !== "production"))
@@ -95,7 +98,11 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  const message = err instanceof Error ? err.name : "Database CLI error";
-  console.error(JSON.stringify({ level: "error", event: "db.cli.error", message }));
+  const code = err && typeof err === "object" && "code" in err && typeof err.code === "string"
+    ? err.code
+    : undefined;
+  const rawMessage = err instanceof Error ? err.message : "Database CLI error";
+  const message = rawMessage.replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted-url]");
+  console.error(JSON.stringify({ level: "error", event: "db.cli.error", ...(code ? { code } : {}), message }));
   process.exitCode = 1;
 });

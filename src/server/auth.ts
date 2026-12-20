@@ -53,8 +53,9 @@ export function clearSessionCookie(res: NextResponse, name: string): void {
 }
 
 export function identityPreviewEnabled(): boolean {
-  const origin = new URL(process.env.APP_ORIGIN ?? "http://localhost:3000");
-  return ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)
+  if (process.env.VERCEL === "1" || process.env.VERCEL_ENV || process.env.VERCEL_URL) return false;
+  const origin = URL.parse(process.env.APP_ORIGIN ?? "http://localhost:3000");
+  return origin !== null && ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)
     && (process.env.NODE_ENV !== "production" || process.env.IDENTITY_LOCAL_PREVIEW === "true");
 }
 
