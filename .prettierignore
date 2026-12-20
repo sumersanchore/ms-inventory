@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+coverage
+playwright-report
+test-results
+package-lock.json
+dev-docs
+.tools
+public/sw.js
+public/sw-manifest.json
+

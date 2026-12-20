@@ -1,10 +1,13 @@
 # Phase handoff
 
-Copy this into your project as evidence/phase-NN.md. Preserve the original template.
+Copy this into your project as development/handoffs/phase-NN.md. Preserve the original template.
 
 | Record | Team entry |
 |---|---|
 | Phase, reviewer, commit and image digest | Pending |
+| Root package.json, lockfile and installed Node/npm versions | Pending |
+| npm run build, npm start and one-port API smoke results | Pending |
+| PostgreSQL migration compatibility and checksums | Pending |
 | Prerequisite phase and release boundary | Pending |
 | Screen IDs, API routes and versioned commands | Pending |
 | Additive migrations and security policy tests | Pending |

@@ -1,0 +1,101 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { getSharedPool } from "@/server/runtime";
+import {
+  checkRateLimit,
+  checkSameOrigin,
+  clearSessionCookie,
+  createSecretToken,
+  getOwnerSessionFromRequest,
+  OWNER_COOKIE,
+  setSecureSessionCookie,
+  sha256,
+  verifyPassword,
+} from "@/server/auth";
+import { handleApiError, parseJsonBody } from "@/server/api";
+
+export const runtime = "nodejs";
+
+const loginSchema = z.strictObject({
+  email: z.string().trim().email().transform((v) => v.toLowerCase()),
+  password: z.string().min(1, "Password is required").max(128),
+});
+
+export async function GET(req: NextRequest) {
+  const session = await getOwnerSessionFromRequest(req);
+  if (!session) return NextResponse.json({ ok: false, code: "UNAUTHENTICATED" }, { status: 401 });
+  return NextResponse.json({ ok: true, user: session });
+}
+
+export async function POST(req: NextRequest) {
+  const parsed = await parseJsonBody(req, loginSchema);
+  if (!parsed.ok) return parsed.response;
+
+  const pool = getSharedPool();
+  if (!pool) return NextResponse.json({ ok: false, code: "SERVICE_UNAVAILABLE" }, { status: 503 });
+
+  if (!(await checkRateLimit(pool, `login:${parsed.data.email}`, 20, 300))) {
+    return NextResponse.json(
+      { ok: false, code: "RATE_LIMITED", message: "Too many sign-in attempts. Try again in 5 minutes." },
+      { status: 429 },
+    );
+  }
+
+  try {
+    const pRes = await pool.query<{
+      principal_id: string;
+      password_hash: string | null;
+      email_verified_at: Date | null;
+      disabled_at: Date | null;
+    }>(
+      "SELECT * FROM inv.auth_lookup_login($1)",
+      [parsed.data.email],
+    );
+    const p = pRes.rows[0];
+    if (!p || !p.password_hash || p.disabled_at || !verifyPassword(parsed.data.password, p.password_hash)) {
+      return NextResponse.json(
+        { ok: false, code: "INVALID_CREDENTIALS", message: "Email or password is incorrect." },
+        { status: 401 },
+      );
+    }
+
+    const token = createSecretToken();
+    await pool.query(
+      "SELECT inv.auth_create_session($1, $2, 14)",
+      [p.principal_id, sha256(token)],
+    );
+
+    const coRes = await pool.query<{ company_id: string; legal_name: string }>(
+      "SELECT company_id, legal_name FROM inv.resolve_owner_company($1)",
+      [p.principal_id],
+    );
+    const co = coRes.rows[0];
+
+    const res = NextResponse.json({
+      ok: true,
+      emailVerified: p.email_verified_at !== null,
+      companyId: co?.company_id ?? null,
+      redirectTo: p.email_verified_at ? (co ? "/app/a05-overview" : "/app/a03-setup") : "/auth/a01-join",
+    });
+    setSecureSessionCookie(res, OWNER_COOKIE, token);
+    return res;
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const pool = getSharedPool();
+  if (!checkSameOrigin(req)) return NextResponse.json({ ok: false, code: "ORIGIN_DENIED" }, { status: 403 });
+  const token = req.cookies.get(OWNER_COOKIE)?.value;
+  if (pool && token) {
+    try {
+      await pool.query("SELECT inv.auth_revoke_session($1)", [sha256(token)]);
+    } catch (error) {
+      return handleApiError(error);
+    }
+  }
+  const res = NextResponse.json({ ok: true });
+  clearSessionCookie(res, OWNER_COOKIE);
+  return res;
+}

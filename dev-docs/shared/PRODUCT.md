@@ -1,6 +1,6 @@
 # Industrial inventory product requirements
 
-Consolidated edition. Offline behavior and workflow references are aligned to the phase files. The 10 phases are the build sequence. Pilot priorities below describe business scope.
+Consolidated npm edition. Use [the single-package architecture](NPM-ARCHITECTURE.md) and [the execution prompt](../MASTER-PROMPT.md). Offline behavior and workflow references are aligned to the phase files. The 10 phases are the build sequence. Pilot priorities below describe business scope.
 
 ## Product decision
 

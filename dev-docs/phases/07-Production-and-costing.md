@@ -8,6 +8,8 @@
 
 [Requirements](../shared/PRODUCT.md) · [Engineering guide](../shared/ENGINEERING.md) · [Command and deployment rules](../shared/CONTRACTS.md) · [Test instructions](../verification/RUN.md)
 
+[Advanced master prompt](../MASTER-PROMPT.md) · [Root npm scripts and recovery](../shared/NPM-ARCHITECTURE.md)
+
 ## Full-stack implementation prompt
 
 Give a development agent the extracted folder, the repository and this entire file. Keep the implementation, review and handoff prompts separate so the reviewer sees actual changes.
@@ -19,7 +21,12 @@ Inspect the repository, previous phase handoff and tests first. Read START-HERE.
 shared/CONTRACTS.md and ENGINEERING sections 2–9. Use the screen IDs below as stable
 acceptance IDs. Compare existing code with the deliverables and implement missing work.
 
-Build the screens in apps/web and the production handlers in shared server packages.
+Use one Next.js application, one root package.json and one package-lock.json.
+Use npm only. Install once at the project root with npm i. Run npm run dev for
+the single local origin, npm run build for the full release and npm start to
+serve it. No extra manifests or separate API processes. Keep public URLs stable.
+Build the UI in src/app with src/features/production. Put the service code
+under src/server/services/production and isolate SQL in server-side repositories.
 Use typed contracts, parameterized PostgreSQL and the existing single-origin API.
 Keep customer and staff access separate. No additional deployment or alternate datastore.
 For every screen wire the primary action to its real handler or query. Support
@@ -44,7 +51,22 @@ Label missing integrations and deferred downstream checks precisely.
 4. **Offline and sync** — Cache released jobs with recipe, lot and cost versions. Send issues before usage and output capture. Preserve dependency IDs. Validate the run is still open. Stage the measured output for online costing before making it sellable. Publish job, WIP and associated key revisions.
 5. **Verification** — Provide R05 a reconcilable cost bridge and R06 an input lot tracing path. Test a revised recipe against a previously released job.
 
-Use `apps/web/app/api/v1` for HTTP transport, `packages/contracts/src/production` for schemas and `packages/server/src/production` for the handlers. Reuse the existing domain and database packages. Add feature code under `apps/web/src/features/production` and tests under `tests/production`. These paths are proposed for a new monorepo. Follow an equivalent existing layout where possible.
+### Source and release plan
+
+| Concern | Location or check |
+|---|---|
+| Browser screens | `src/app/` pages listed below and `src/features/production/` |
+| Shared components | `src/components/` and browser-safe hooks |
+| HTTP and schemas | `src/app/api/v1/` and `src/validations/production/` |
+| Business logic | `src/domain/production/` and server-only `src/server/services/production/` |
+| Database | `src/server/repositories/production/` with `src/database/connection.ts` and versioned SQL in `src/database/migrations/` |
+| Offline behavior | `src/offline/` for authorized device data, outbox and replay. Apply the mode assigned to each screen. |
+| Test locations | `tests/unit/production/`, `tests/db/production/` and `tests/e2e/production/` |
+| Release | Root `npm run verify` with an isolated database and browser. Test the same build via `npm start`. |
+
+**Suggested build sequence** — W01 → W02 → W03 → W04 → W05 → W06. Keep the original IDs and URLs. A returning ID points to a detail state. Related screens are conditional destinations. Restore source filters on Back.
+
+**Integration proof** — Issue 12 kg at ₹60, return 2 kg, consume 10 kg, add ₹100 labour and recover ₹20 scrap. Two finished goods cost ₹340 each. Work in progress ends at zero.
 
 **Migration plan.** The 38-table baseline is applied once. Check the migration history before adding these relations or their equivalent columns and indexes: `genealogy`, `run_material`. These are follow-on requirements. Create missing objects incrementally with scoped keys, indexes, security policies and migration tests. Reuse any implemented earlier.
 
@@ -122,6 +144,8 @@ Summary  scaled cost preview
 - **PostgreSQL** — `recipe`, `ingredient`, `item`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Detect recursive dependencies using a tenant-scoped recursive query. Retire the previous active recipe atomically. Keep existing runs pinned to the approved version.
+- **Root source** — `src/app/app/w01-recipe/page.tsx`. Handler entry — `src/app/api/v1/recipes/[id]/activate/route.ts`.
+- **Next screens** — W02 Work order. Pin the recipe revision and scale quantities to the planned yield.
 
 ### W02 Work order
 
@@ -143,6 +167,8 @@ Summary  job timeline
 - **PostgreSQL** — `document`, `production_run`, `recipe`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Scale ingredients by planned yield. Show unmet demand and record recipe ID before release. A cancelled work order with prior usage requires reconciliation.
+- **Root source** — `src/app/app/w02-work-order/page.tsx`. Handler entry — `src/app/api/v1/work-orders/release/route.ts`.
+- **Next screens** — W03 Material issue · I09 Replenishment. Reserve a job reference and review shortages before issue.
 
 ### W03 Material issue
 
@@ -164,6 +190,8 @@ Summary  source lot scan
 - **PostgreSQL** — `movement`, `location`, `production_run`. Add `run_material`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Move source to job custody. Require an active job, validate excess and preserve source cost. Unused returns cannot exceed issued less consumed.
+- **Root source** — `src/app/app/w03-issue/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — W04 Consumption · W03 current detail. Transfer inputs to job custody. Return unused material against the issue.
 
 ### W04 Consumption
 
@@ -185,6 +213,8 @@ Summary  variance panel
 - **PostgreSQL** — `movement`, `wip_entry`. Add `run_material`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Consume from job custody only. Carry actual issue value into WIP with trace links. Block a dependent run after a failed issue.
+- **Root source** — `src/app/app/w04-consume/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — W05 Output and costing. Charge only consumed quantities to work in progress.
 
 ### W05 Output and costing
 
@@ -206,6 +236,8 @@ Summary  cost bridge
 - **PostgreSQL** — `production_run`, `wip_entry`, `movement`. Add `genealogy`.
 - **Offline mode · Mixed** — Queue only the event specified below. Require live confirmation for the remaining actions.
 - **Handler and acceptance rule** — Queue measured output as a pending production record. Commit finished stock online only after validating cost allocation, rejects and recovery. Ensure no duplicate scrap recognition.
+- **Root source** — `src/app/app/w05-output/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts` and `src/app/api/v1/runs/[id]/cost/route.ts`.
+- **Next screens** — W06 Scrap and closure · R05 Factory and custody. Confirm actual cost and accepted output before making goods available.
 
 ### W06 Scrap and closure
 
@@ -227,6 +259,8 @@ Summary  close checklist
 - **PostgreSQL** — `wip_entry`, `production_run`, `document`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Require zero unexplained material, open holds and WIP before closure. Link unresolved scrap and unit discrepancies back to the run.
+- **Root source** — `src/app/app/w06-close/page.tsx`. Handler entry — `src/app/api/v1/runs/[id]/close/route.ts`.
+- **Next screens** — R05 Factory and custody · W03 Material issue · W05 Output and costing. Close only after unused material, scrap, holds and work in progress reconcile.
 
 ## Acceptance and review
 
@@ -250,8 +284,12 @@ Report screen ID, reproduction steps, actual result, expected result and evidenc
 Fix defects, repeat the checks and explicitly identify untested behavior.
 ```
 
+### npm verification
+
+Use the root scripts once implemented. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:db` against the test environment. Use `npm run build` followed by `npm run test:e2e` on the built server. Run `npm run test:outbox` for shared queue regressions. The aggregate command `npm run verify` performs these checks in order. Never run schema changes during installation or build.
+
 ### Handoff prompt
 
-Update [the phase handoff](../shared/HANDOFF.md) in a new phase-specific copy. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in [the acceptance register](../verification/ACCEPTANCE.csv). Never mark a row passed on the basis of this specification alone.
+Copy [the phase handoff](../shared/HANDOFF.md) to `development/handoffs/phase-07.md` and record observed evidence there. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in a working copy of [the acceptance register](../verification/ACCEPTANCE.csv) under development/. Never mark a row passed on the basis of this specification alone.
 
 [Previous](06-Payments-expenses-and-statements.md) · [Index](../START-HERE.md) · [Next](08-Job-work-and-tools.md)

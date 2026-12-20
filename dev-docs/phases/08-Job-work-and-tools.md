@@ -8,6 +8,8 @@
 
 [Requirements](../shared/PRODUCT.md) · [Engineering guide](../shared/ENGINEERING.md) · [Command and deployment rules](../shared/CONTRACTS.md) · [Test instructions](../verification/RUN.md)
 
+[Advanced master prompt](../MASTER-PROMPT.md) · [Root npm scripts and recovery](../shared/NPM-ARCHITECTURE.md)
+
 ## Full-stack implementation prompt
 
 Give a development agent the extracted folder, the repository and this entire file. Keep the implementation, review and handoff prompts separate so the reviewer sees actual changes.
@@ -19,7 +21,12 @@ Inspect the repository, previous phase handoff and tests first. Read START-HERE.
 shared/CONTRACTS.md and ENGINEERING sections 2–9. Use the screen IDs below as stable
 acceptance IDs. Compare existing code with the deliverables and implement missing work.
 
-Build the screens in apps/web and the custody handlers in shared server packages.
+Use one Next.js application, one root package.json and one package-lock.json.
+Use npm only. Install once at the project root with npm i. Run npm run dev for
+the single local origin, npm run build for the full release and npm start to
+serve it. No extra manifests or separate API processes. Keep public URLs stable.
+Build the UI in src/app with src/features/custody. Put the service code
+under src/server/services/custody and isolate SQL in server-side repositories.
 Use typed contracts, parameterized PostgreSQL and the existing single-origin API.
 Keep customer and staff access separate. No additional deployment or alternate datastore.
 For every screen wire the primary action to its real handler or query. Support
@@ -44,7 +51,22 @@ Label missing integrations and deferred downstream checks precisely.
 4. **Offline and sync** — Cache open outward lines, expected equivalents and asset status. Queue outward, inward, checkout and usable or damaged check-in. Require approved losses and retirement online. Update custody balances, receipt links and status together. A failed duplicate checkout cannot change the holder.
 5. **Verification** — Provide R05 pending material, overdue custody and service state. Require material reconciliation and tool checkout uniqueness tests with distinct device IDs.
 
-Use `apps/web/app/api/v1` for HTTP transport, `packages/contracts/src/custody` for schemas and `packages/server/src/custody` for the handlers. Reuse the existing domain and database packages. Add feature code under `apps/web/src/features/custody` and tests under `tests/custody`. These paths are proposed for a new monorepo. Follow an equivalent existing layout where possible.
+### Source and release plan
+
+| Concern | Location or check |
+|---|---|
+| Browser screens | `src/app/` pages listed below and `src/features/custody/` |
+| Shared components | `src/components/` and browser-safe hooks |
+| HTTP and schemas | `src/app/api/v1/` and `src/validations/custody/` |
+| Business logic | `src/domain/custody/` and server-only `src/server/services/custody/` |
+| Database | `src/server/repositories/custody/` with `src/database/connection.ts` and versioned SQL in `src/database/migrations/` |
+| Offline behavior | `src/offline/` for authorized device data, outbox and replay. Apply the mode assigned to each screen. |
+| Test locations | `tests/unit/custody/`, `tests/db/custody/` and `tests/e2e/custody/` |
+| Release | Root `npm run verify` with an isolated database and browser. Test the same build via `npm start`. |
+
+**Suggested build sequence** — J01 → J02 → J03 → T01 → T02 → T03 → T04. Keep the original IDs and URLs. A returning ID points to a detail state. Related screens are conditional destinations. Restore source filters on Back.
+
+**Integration proof** — Reconcile 500 kg sent with 450 kg equivalent output, 30 kg scrap and 10 kg approved loss. Keep 10 kg outstanding. Separately reject a duplicate tool checkout and block a damaged tool until service passes.
 
 **Migration plan.** The 38-table baseline is applied once. Check the migration history before adding these relations or their equivalent columns and indexes: `cost_link`, `job_terms`, `tool_service`. These are follow-on requirements. Create missing objects incrementally with scoped keys, indexes, security policies and migration tests. Reuse any implemented earlier.
 
@@ -126,6 +148,8 @@ Summary  expected return and charges
 - **PostgreSQL** — `document`, `movement`, `location`. Add `job_terms`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Capture processor, operation, ratio, expected return and outward quantities. Move owned goods to vendor custody after validation. Number official challan online.
+- **Root source** — `src/app/app/j01-outward/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — J02 Inward receipt · J03 Pending and settlement. Print the confirmed outward challan and track vendor-held stock.
 
 ### J02 Inward receipt
 
@@ -147,6 +171,8 @@ Summary  pending meter
 - **PostgreSQL** — `processing_return`, `line_link`, `movement`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Match each outward line. Account for actual output and equivalent input separately. Convert loss proposals into an unresolved hold until online approval.
+- **Root source** — `src/app/app/j02-inward/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — J03 Pending and settlement · J02 current detail. Receive in parts using input equivalents, with scrap and loss shown separately.
 
 ### J03 Pending and settlement
 
@@ -168,6 +194,8 @@ Summary  charge and reconciliation checklist
 - **PostgreSQL** — `processing_return`, `document`. Add `job_terms`, `cost_link`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Approve loss with reason. Require remaining equivalent input of zero, match final charges once and freeze closure evidence.
+- **Root source** — `src/app/app/j03-settlement/page.tsx`. Handler entry — `src/app/api/v1/processor/orders/[id]/close/route.ts`.
+- **Next screens** — P04 Purchase bill · J02 Inward receipt · R05 Factory and custody. Resolve pending input and charges before closing the challan.
 
 ### T01 Asset register
 
@@ -189,6 +217,8 @@ Summary  history and warranty
 - **PostgreSQL** — `asset`, `stock_key`.
 - **Offline mode · Online** — Require a live authenticated service for this action. Never add it to the outbox.
 - **Handler and acceptance rule** — Create against a serialized item only. Require a unique active tag, current condition and valid location. Reuse the underlying stock key.
+- **Root source** — `src/app/app/t01-assets/page.tsx`. Handler entry — `src/app/api/v1/assets/route.ts`.
+- **Next screens** — T02 Tool issue · T04 Maintenance. Select an available serialized tool or open its service record.
 
 ### T02 Tool issue
 
@@ -210,6 +240,8 @@ Summary  due date and condition
 - **PostgreSQL** — `asset`, `checkout`, `employee`, `location`, `movement`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Check service status, availability and active holder. An open-checkout unique index safeguards races. Return a conflict with the current custody reference.
+- **Root source** — `src/app/app/t02-checkout/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — T03 Return and damage. Record the current holder and expected return.
 
 ### T03 Return and damage
 
@@ -231,6 +263,8 @@ Summary  evidence and next location
 - **PostgreSQL** — `checkout`, `stock_key`, `movement`. Add `tool_service`.
 - **Offline mode · Mixed** — Queue only the event specified below. Require live confirmation for the remaining actions.
 - **Handler and acceptance rule** — Queue usable and damaged returns by issue ID. Route damaged tools to unavailable custody. Loss and write-off require online approval.
+- **Root source** — `src/app/app/t03-checkin/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts` and `src/app/api/v1/assets/[id]/loss/route.ts`.
+- **Next screens** — T01 Asset register · T04 Maintenance. Return a usable tool to availability. Send damage directly to service.
 
 ### T04 Maintenance
 
@@ -252,6 +286,8 @@ Summary  pass or retire decision
 - **PostgreSQL** — `asset`, `movement`. Add `tool_service`.
 - **Offline mode · Evidence** — Save the draft and evidence securely. Recheck live balances and ask the owner to confirm online before posting.
 - **Handler and acceptance rule** — Capture photos and notes offline. Confirm a pass or retirement online. Service completion cannot return a tool that is still checked out.
+- **Root source** — `src/app/app/t04-service/page.tsx`. Handler entry — `src/app/api/v1/assets/[id]/service/route.ts`.
+- **Next screens** — T01 Asset register. Restore availability only after a pass or record authorized retirement.
 
 ## Acceptance and review
 
@@ -275,8 +311,12 @@ Report screen ID, reproduction steps, actual result, expected result and evidenc
 Fix defects, repeat the checks and explicitly identify untested behavior.
 ```
 
+### npm verification
+
+Use the root scripts once implemented. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:db` against the test environment. Use `npm run build` followed by `npm run test:e2e` on the built server. Run `npm run test:outbox` for shared queue regressions. The aggregate command `npm run verify` performs these checks in order. Never run schema changes during installation or build.
+
 ### Handoff prompt
 
-Update [the phase handoff](../shared/HANDOFF.md) in a new phase-specific copy. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in [the acceptance register](../verification/ACCEPTANCE.csv). Never mark a row passed on the basis of this specification alone.
+Copy [the phase handoff](../shared/HANDOFF.md) to `development/handoffs/phase-08.md` and record observed evidence there. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in a working copy of [the acceptance register](../verification/ACCEPTANCE.csv) under development/. Never mark a row passed on the basis of this specification alone.
 
 [Previous](07-Production-and-costing.md) · [Index](../START-HERE.md) · [Next](09-Reports-and-analytics.md)

@@ -8,6 +8,8 @@
 
 [Requirements](../shared/PRODUCT.md) · [Engineering guide](../shared/ENGINEERING.md) · [Command and deployment rules](../shared/CONTRACTS.md) · [Test instructions](../verification/RUN.md)
 
+[Advanced master prompt](../MASTER-PROMPT.md) · [Root npm scripts and recovery](../shared/NPM-ARCHITECTURE.md)
+
 ## Full-stack implementation prompt
 
 Give a development agent the extracted folder, the repository and this entire file. Keep the implementation, review and handoff prompts separate so the reviewer sees actual changes.
@@ -19,7 +21,12 @@ Inspect the repository, previous phase handoff and tests first. Read START-HERE.
 shared/CONTRACTS.md and ENGINEERING sections 2–9. Use the screen IDs below as stable
 acceptance IDs. Compare existing code with the deliverables and implement missing work.
 
-Build the screens in apps/web and the finance handlers in shared server packages.
+Use one Next.js application, one root package.json and one package-lock.json.
+Use npm only. Install once at the project root with npm i. Run npm run dev for
+the single local origin, npm run build for the full release and npm start to
+serve it. No extra manifests or separate API processes. Keep public URLs stable.
+Build the UI in src/app with src/features/finance. Put the service code
+under src/server/services/finance and isolate SQL in server-side repositories.
 Use typed contracts, parameterized PostgreSQL and the existing single-origin API.
 Keep customer and staff access separate. No additional deployment or alternate datastore.
 For every screen wire the primary action to its real handler or query. Support
@@ -44,7 +51,22 @@ Label missing integrations and deferred downstream checks precisely.
 4. **Offline and sync** — Keep payment evidence encrypted locally until confirmed online. Upload and validate attachments first. Recheck the statement revision and open amounts after reconnect. Exclude sensitive bank references from general stock sync. Refresh statement snapshots and ageing after commit.
 5. **Verification** — Expose job cost references for 07–08. Include trade-to-settlement integration tests and balanced statement totals before publishing reports.
 
-Use `apps/web/app/api/v1` for HTTP transport, `packages/contracts/src/finance` for schemas and `packages/server/src/finance` for the handlers. Reuse the existing domain and database packages. Add feature code under `apps/web/src/features/finance` and tests under `tests/finance`. These paths are proposed for a new monorepo. Follow an equivalent existing layout where possible.
+### Source and release plan
+
+| Concern | Location or check |
+|---|---|
+| Browser screens | `src/app/` pages listed below and `src/features/finance/` |
+| Shared components | `src/components/` and browser-safe hooks |
+| HTTP and schemas | `src/app/api/v1/` and `src/validations/finance/` |
+| Business logic | `src/domain/finance/` and server-only `src/server/services/finance/` |
+| Database | `src/server/repositories/finance/` with `src/database/connection.ts` and versioned SQL in `src/database/migrations/` |
+| Offline behavior | `src/offline/` for authorized device data, outbox and replay. Apply the mode assigned to each screen. |
+| Test locations | `tests/unit/finance/`, `tests/db/finance/` and `tests/e2e/finance/` |
+| Release | Root `npm run verify` with an isolated database and browser. Test the same build via `npm start`. |
+
+**Suggested build sequence** — F03 → F01 → F02. Keep the original IDs and URLs. A returning ID points to a detail state. Related screens are conditional destinations. Restore source filters on Back.
+
+**Integration proof** — Against a ₹1,000 bill, settle ₹600, verify ₹400 due, reverse and verify ₹1,000. Offline evidence cannot settle a balance.
 
 **Migration plan.** The 38-table baseline is applied once. Check the migration history before adding these relations or their equivalent columns and indexes: `cost_link`, `expense_category`, `payment_detail`. These are follow-on requirements. Create missing objects incrementally with scoped keys, indexes, security policies and migration tests. Reuse any implemented earlier.
 
@@ -118,6 +140,8 @@ Summary  allocation grid and remainder
 - **PostgreSQL** — `document`, `open_amount`, `allocation`. Add `payment_detail`.
 - **Offline mode · Evidence** — Save the draft and evidence securely. Recheck live balances and ask the owner to confirm online before posting.
 - **Handler and acceptance rule** — Capture reference and proof without changing dues offline. On submit lock both sides in ID order. Prevent duplicate allocations and receipt numbers.
+- **Root source** — `src/app/app/f01-settlement/page.tsx`. Handler entry — `src/app/api/v1/settlements/route.ts`.
+- **Next screens** — F03 Party statement. Confirm money movement and refresh open amounts without touching stock.
 
 ### F02 Expenses
 
@@ -139,6 +163,8 @@ Summary  optional job allocation
 - **PostgreSQL** — `document`, `file_ref`. Add `expense_category`, `cost_link`.
 - **Offline mode · Evidence** — Save the draft and evidence securely. Recheck live balances and ask the owner to confirm online before posting.
 - **Handler and acceptance rule** — Save the evidence and supplier details locally. Require online duplicate and job-link checks. Never capitalize the same charge twice.
+- **Root source** — `src/app/app/f02-expense/page.tsx`. Handler entry — `src/app/api/v1/expenses/route.ts`.
+- **Next screens** — R04 Trade and margin · W05 Output and costing. Link approved job charges once. Show other expenses in trade reporting.
 
 ### F03 Party statement
 
@@ -160,6 +186,8 @@ Summary  ageing footer
 - **PostgreSQL** — `open_amount`, `allocation`, `document`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Rebuild due balances and advances from posted records and voids. Include statement cutoff on every page. Recheck outstanding values online for settlement.
+- **Root source** — `src/app/app/f03-statement/page.tsx`. Handler entry — `src/app/api/v1/statements/route.ts`.
+- **Next screens** — F01 Payments and refunds. Review open documents before selecting one or more for settlement.
 
 ## Acceptance and review
 
@@ -183,8 +211,12 @@ Report screen ID, reproduction steps, actual result, expected result and evidenc
 Fix defects, repeat the checks and explicitly identify untested behavior.
 ```
 
+### npm verification
+
+Use the root scripts once implemented. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:db` against the test environment. Use `npm run build` followed by `npm run test:e2e` on the built server. Run `npm run test:outbox` for shared queue regressions. The aggregate command `npm run verify` performs these checks in order. Never run schema changes during installation or build.
+
 ### Handoff prompt
 
-Update [the phase handoff](../shared/HANDOFF.md) in a new phase-specific copy. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in [the acceptance register](../verification/ACCEPTANCE.csv). Never mark a row passed on the basis of this specification alone.
+Copy [the phase handoff](../shared/HANDOFF.md) to `development/handoffs/phase-06.md` and record observed evidence there. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in a working copy of [the acceptance register](../verification/ACCEPTANCE.csv) under development/. Never mark a row passed on the basis of this specification alone.
 
 [Previous](05-Sales-and-dispatch.md) · [Index](../START-HERE.md) · [Next](07-Production-and-costing.md)

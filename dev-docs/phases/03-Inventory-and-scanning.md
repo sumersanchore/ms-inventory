@@ -8,6 +8,8 @@
 
 [Requirements](../shared/PRODUCT.md) · [Engineering guide](../shared/ENGINEERING.md) · [Command and deployment rules](../shared/CONTRACTS.md) · [Test instructions](../verification/RUN.md)
 
+[Advanced master prompt](../MASTER-PROMPT.md) · [Root npm scripts and recovery](../shared/NPM-ARCHITECTURE.md)
+
 ## Full-stack implementation prompt
 
 Give a development agent the extracted folder, the repository and this entire file. Keep the implementation, review and handoff prompts separate so the reviewer sees actual changes.
@@ -19,7 +21,12 @@ Inspect the repository, previous phase handoff and tests first. Read START-HERE.
 shared/CONTRACTS.md and ENGINEERING sections 2–9. Use the screen IDs below as stable
 acceptance IDs. Compare existing code with the deliverables and implement missing work.
 
-Build the screens in apps/web and the stock handlers in shared server packages.
+Use one Next.js application, one root package.json and one package-lock.json.
+Use npm only. Install once at the project root with npm i. Run npm run dev for
+the single local origin, npm run build for the full release and npm start to
+serve it. No extra manifests or separate API processes. Keep public URLs stable.
+Build the UI in src/app with src/features/stock. Put the service code
+under src/server/services/stock and isolate SQL in server-side repositories.
 Use typed contracts, parameterized PostgreSQL and the existing single-origin API.
 Keep customer and staff access separate. No additional deployment or alternate datastore.
 For every screen wire the primary action to its real handler or query. Support
@@ -44,7 +51,22 @@ Label missing integrations and deferred downstream checks precisely.
 4. **Offline and sync** — For each posting publish revisions for documents, keys, changed balances, item cost and incident holds. Queue receipt, issue and transfer legs. Recheck serial uniqueness, count cutoff, source availability and expiry. When an accepted revision is observed, remove its local overlay exactly once.
 5. **Verification** — Wire the I09 purchase draft link in 04. Keep stock journal and cost reconciliation checks mandatory for every subsequent posting module.
 
-Use `apps/web/app/api/v1` for HTTP transport, `packages/contracts/src/stock` for schemas and `packages/server/src/stock` for the handlers. Reuse the existing domain and database packages. Add feature code under `apps/web/src/features/stock` and tests under `tests/stock`. These paths are proposed for a new monorepo. Follow an equivalent existing layout where possible.
+### Source and release plan
+
+| Concern | Location or check |
+|---|---|
+| Browser screens | `src/app/` pages listed below and `src/features/stock/` |
+| Shared components | `src/components/` and browser-safe hooks |
+| HTTP and schemas | `src/app/api/v1/` and `src/validations/stock/` |
+| Business logic | `src/domain/stock/` and server-only `src/server/services/stock/` |
+| Database | `src/server/repositories/stock/` with `src/database/connection.ts` and versioned SQL in `src/database/migrations/` |
+| Offline behavior | `src/offline/` for authorized device data, outbox and replay. Apply the mode assigned to each screen. |
+| Test locations | `tests/unit/stock/`, `tests/db/stock/` and `tests/e2e/stock/` |
+| Release | Root `npm run verify` with an isolated database and browser. Test the same build via `npm start`. |
+
+**Suggested build sequence** — I01 → I02 → I03 → I04 → I10 → I05 → I06 → I07 → I08 → I09. Keep the original IDs and URLs. A returning ID points to a detail state. Related screens are conditional destinations. Restore source filters on Back.
+
+**Integration proof** — Receive 10 kg, queue a 3 kg issue and reconnect. Confirm one 3 kg movement and 7 kg remaining. Race two devices for the final unit and retain the losing request for review.
 
 **Migration plan.** The 38-table baseline is applied once. Check the migration history before adding these relations or their equivalent columns and indexes: `count_line`, `count_scope`, `count_session`, `label_template`, `lot_recall`, `reorder_rule`. These are follow-on requirements. Create missing objects incrementally with scoped keys, indexes, security policies and migration tests. Reuse any implemented earlier.
 
@@ -124,6 +146,8 @@ Summary  quantity breakdown
 - **PostgreSQL** — `balance`, `location`, `stock_key`, `item_cost`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Return per-bucket quantities and confirmed availability. Join by tenant and tracking key. Missing offline scope is unknown, never zero.
+- **Root source** — `src/app/app/i01-balances/page.tsx`. Handler entry — `src/app/api/v1/stock/route.ts`.
+- **Next screens** — I02 Ledger · I08 Lot and serial trace. Select one item and preserve its warehouse and date range.
 
 ### I02 Ledger
 
@@ -145,6 +169,8 @@ Summary  running balance and source
 - **PostgreSQL** — `movement`, `document`, `doc_line`, `change_set`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Order by revision and leg. Calculate opening before filtering visible rows. Show local coverage bounds and preserve the source link.
+- **Root source** — `src/app/app/i02-history/page.tsx`. Handler entry — `src/app/api/v1/stock/ledger/route.ts`.
+- **Next screens** — I01 Stock explorer · I08 Lot and serial trace. Open the actual source document. Back restores the ledger filters.
 
 ### I03 Other receipt
 
@@ -166,6 +192,8 @@ Summary  cost impact
 - **PostgreSQL** — `movement`, `balance`, `item_cost`, `document`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Use quick.v1 for one untracked consumable in the base unit. Route a supplier delivery to P02. Reject invalid costs, count locks and duplicate evidence.
+- **Root source** — `src/app/app/i03-receipt/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — I01 Stock explorer · I02 Ledger. Add a non-trade receipt with purpose and unit cost.
 
 ### I04 Internal issue and return
 
@@ -187,6 +215,8 @@ Summary  available or outstanding lines
 - **PostgreSQL** — `balance`, `movement`, `employee`, `location`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Use quick.v1 only for the narrow consumption example. Production uses typed recipient and purpose. Custody moves two legs. Cap returns by the unreturned source quantity.
+- **Root source** — `src/app/app/i04-issue/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — I02 Ledger · I01 Stock explorer. Distinguish consumption from custody. Cap returns at the amount still issued.
 
 ### I05 Transfer
 
@@ -208,6 +238,8 @@ Summary  dispatched and received timeline
 - **PostgreSQL** — `document`, `line_link`, `location`, `balance`, `movement`.
 - **Offline mode · Queue** — Save to encrypted IndexedDB on an enrolled device. Mark pending and push when online. Wait for the official result.
 - **Handler and acceptance rule** — Link arrivals to shipped lines. Use a transit location and preserve company value. A receipt depends on dispatch and cannot exceed open transit.
+- **Root source** — `src/app/app/i05-transfer/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts`.
+- **Next screens** — I05 current detail · I02 Ledger. Use the same detail screen for dispatch, partial receipt and final receipt.
 
 ### I06 Adjustment
 
@@ -229,6 +261,8 @@ Summary  before and after
 - **PostgreSQL** — `document`, `balance`, `movement`, `audit_event`.
 - **Offline mode · Evidence** — Save the draft and evidence securely. Recheck live balances and ask the owner to confirm online before posting.
 - **Handler and acceptance rule** — Collect count, evidence and purpose locally. Require online comparison to current reserved stock and explicit value approval before adjustment.
+- **Root source** — `src/app/app/i06-adjust/page.tsx`. Handler entry — `src/app/api/v1/stock/adjustments/route.ts`.
+- **Next screens** — I02 Ledger. Review the difference and reason before an online adjustment.
 
 ### I07 Physical count
 
@@ -250,6 +284,8 @@ Summary  variance review
 - **PostgreSQL** — `movement`. Add `count_session`, `count_scope`, `count_line`.
 - **Offline mode · Mixed** — Queue only the event specified below. Require live confirmation for the remaining actions.
 - **Handler and acceptance rule** — Freeze scope online. Queue observations under the granted cutoff. A changed cutoff requires review. Closing, cancellation and unlock require a server response.
+- **Root source** — `src/app/app/i07-count/page.tsx`. Handler entry — `src/app/api/v1/sync/push/route.ts` and `src/app/api/v1/counts/[id]/close/route.ts`.
+- **Next screens** — I06 Adjustment · I02 Ledger. Record blind quantities, compare the frozen scope and review variances.
 
 ### I08 Lot and serial trace
 
@@ -271,6 +307,8 @@ Summary  affected lots and customers
 - **PostgreSQL** — `stock_key`, `movement`. Add `lot_recall`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Trace cached history with a coverage banner. Require online confirmation to hold or recall. Recheck blocked and expired keys during posting.
+- **Root source** — `src/app/app/i08-trace/page.tsx`. Handler entry — `src/app/api/v1/trace/route.ts` and `src/app/api/v1/recalls/route.ts`.
+- **Next screens** — R06 Trace and exceptions · I01 Stock explorer. Show movement history, affected customers and any hold decision.
 
 ### I09 Replenishment
 
@@ -292,6 +330,8 @@ Summary  supplier groups
 - **PostgreSQL** — `balance`, `document`. Add `reorder_rule`.
 - **Offline mode · Cached** — Read a dated, scoped snapshot offline. Fetch fresh data and authorize any mutations online.
 - **Handler and acceptance rule** — Subtract unreserved demand from available plus confirmed inbound. Deduplicate supplier drafts online by shortage set and current purchase state.
+- **Root source** — `src/app/app/i09-reorder/page.tsx`. Handler entry — `src/app/api/v1/replenishment/route.ts` and `src/app/api/v1/replenishment/drafts/route.ts`.
+- **Next screens** — P01 Purchase order. Group shortages by supplier and open draft orders.
 
 ### I10 Labels and scanner
 
@@ -313,6 +353,8 @@ Summary  live label preview
 - **PostgreSQL** — `barcode`, `stock_key`. Add `label_template`.
 - **Offline mode · Local** — Use approved cached data locally. Do not mint new official identities.
 - **Handler and acceptance rule** — Render approved cached labels using stable codes and units. Unknown scans offer lookup. Creation of new global codes and template changes requires connectivity.
+- **Root source** — `src/app/app/i10-labels/page.tsx`. Handler entry — `src/app/api/v1/labels/templates/route.ts`.
+- **Next screens** — A06 Quick entry · M01 Item. Test a printed code and resolve unknown items before resuming the scan.
 
 ## Acceptance and review
 
@@ -336,8 +378,12 @@ Report screen ID, reproduction steps, actual result, expected result and evidenc
 Fix defects, repeat the checks and explicitly identify untested behavior.
 ```
 
+### npm verification
+
+Use the root scripts once implemented. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:db` against the test environment. Use `npm run build` followed by `npm run test:e2e` on the built server. Run `npm run test:outbox` for shared queue regressions. The aggregate command `npm run verify` performs these checks in order. Never run schema changes during installation or build.
+
 ### Handoff prompt
 
-Update [the phase handoff](../shared/HANDOFF.md) in a new phase-specific copy. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in [the acceptance register](../verification/ACCEPTANCE.csv). Never mark a row passed on the basis of this specification alone.
+Copy [the phase handoff](../shared/HANDOFF.md) to `development/handoffs/phase-03.md` and record observed evidence there. List the migration and build IDs, newly supported command versions, local storage upgrades, server and browser checks, deferred integrations and rollback steps. Record evidence in a working copy of [the acceptance register](../verification/ACCEPTANCE.csv) under development/. Never mark a row passed on the basis of this specification alone.
 
 [Previous](02-Item-masters-and-migration.md) · [Index](../START-HERE.md) · [Next](04-Purchasing-and-inspection.md)

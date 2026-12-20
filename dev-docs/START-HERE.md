@@ -1,63 +1,66 @@
-# Industrial inventory SaaS
+# MS Inventory · Full-stack development kit v2.0
 
-**Full-stack development kit 1.0** • 10 ordered phases • 78 screens • one application release
+**One root package.json · npm · One Next.js build · PostgreSQL 17+ · Encrypted offline queue**
 
-Start with [Phase 01](phases/01-Foundation-and-onboarding.md). Implement one vertical slice at a time in a single pnpm workspace. Each phase combines interface layouts, form fields, API operations, PostgreSQL relations, offline behavior, examples, test conditions and prompts for implementation, review and handoff.
+Start with [MASTER-PROMPT.md](MASTER-PROMPT.md). The first block is the complete Codex instruction. All ten phase guides include their original fields and layouts plus per-screen source paths, backend actions, database relations, offline behavior, linked screens and acceptance checks.
 
-## First 15 minutes
+## Install the documentation safely
 
-1. Extract the entire folder. Keep it together for relative links. Place a copy in `docs/inventory-kit` inside your development repository.
-2. Read [the product requirements](shared/PRODUCT.md), [the engineering decisions](shared/ENGINEERING.md) and [the implementation contract](shared/CONTRACTS.md). Review the [screen map](shared/SCREEN-MAP.csv) to find a specific workflow.
-3. Verify the reference code against an empty disposable database using [the run guide](verification/RUN.md). Run the web queue check independently. No business data or production credentials are needed.
-4. Paste the kickoff prompt below into your code assistant with repository access. For later phases, change the number and provide the prior signed-off handoff. Start a fresh review after each implementation. Retain the generated phase evidence in your own repository.
+1. Extract the ZIP to a temporary directory. It contains one folder named `dev-docs`. Keep this folder name.
+2. For the existing project at `C:\allprojectss\ms-inventory`, inspect the old dev-docs for local edits. Preserve a backup **outside** the working tree. Put the new folder at `C:\allprojectss\ms-inventory\dev-docs`. Avoid nesting it inside the previous folder. Leave the application's source, environment files, handoffs, database history and root manifest intact.
+3. Open the project root in Codex. Run the following optional check with Node 24 LTS. It does not touch the application or require a database.
+4. Paste the first block in [the master prompt](MASTER-PROMPT.md). Start from the first verified gap. Use [the recovery and npm guide](shared/NPM-ARCHITECTURE.md) to consolidate an existing project. Follow the 10 phase files in order.
 
-## Ten integrated files
-
-| Phase | Screens | Completion objective |
-|---|---:|---|
-| [01 Foundation and onboarding](phases/01-Foundation-and-onboarding.md) | 6 | Deliver a deployable workspace, authentication and offline boot before building transaction screens. |
-| [02 Item masters and migration](phases/02-Item-masters-and-migration.md) | 12 | Let an owner move from a spreadsheet to a reconciled inventory with traceable source rows. |
-| [03 Inventory and scanning](phases/03-Inventory-and-scanning.md) | 10 | Move, count and trace stock while ensuring every visible quantity can be explained. |
-| [04 Purchasing and inspection](phases/04-Purchasing-and-inspection.md) | 6 | Support fast direct receipts and the complete PO, inspection, bill and return path with no duplicated stock. |
-| [05 Sales and dispatch](phases/05-Sales-and-dispatch.md) | 8 | Reserve, dispatch, invoice and return goods without reducing on-hand twice. |
-| [06 Payments expenses and statements](phases/06-Payments-expenses-and-statements.md) | 3 | Settle invoices and bills without allowing a stale device to allocate the same money twice. |
-| [07 Production and costing](phases/07-Production-and-costing.md) | 6 | Follow material into work in progress and back into finished goods at actual run cost. |
-| [08 Job work and tools](phases/08-Job-work-and-tools.md) | 7 | Track materials sent outside and tools issued to workers through separate, auditable custody paths. |
-| [09 Reports and analytics](phases/09-Reports-and-analytics.md) | 6 | Make every dashboard and report total traceable to its business rows and posting cutoff. |
-| [10 Settings billing and platform operations](phases/10-Settings-billing-and-platform-operations.md) | 14 | Ship the owner preferences, subscriptions, support and isolated staff controls in the same release. |
-
-## Kickoff prompt
-
-```text
-Build phase 01 in the current repository. Read docs/inventory-kit/START-HERE.md,
-the three shared specification files and the phase 01 file. Use its implementation
-prompt and per-screen handler rules. Review the existing project before editing.
-
-One Next.js application image must serve the owner workspace, isolated staff area,
-API and job loop. Use PostgreSQL 17+ and encrypted IndexedDB. Keep tenant scope
-server-derived. Apply the baseline migration once to a new isolated database only.
-Do not overwrite existing migrations, data or established project conventions.
-
-Implement the vertical slice and test it. Do not simulate completed features.
-Use the review prompt as a separate pass. Report evidence, deferred checks and
-the release impact. Save a phase handoff before moving to the next file.
+```bat
+cd /d C:\allprojectss\ms-inventory
+node dev-docs/verification/check-kit.mjs
 ```
 
-## Source of truth
+## Which file should I open?
 
-- The numbered files define build order and specific offline modes. The engineering milestones are checkpoints across those files. When older wording differs, use the per-screen contract and preserve the stricter stock, access and financial safeguards.
-- The ZIP includes the updated product requirements and the complete engineering guide. The phase files retain the ten original screen sets and integrate their backend requirements. There is no need to import the earlier ZIP.
-- The SQL and browser module are working reference components. The kit is a development specification. You still need to implement the application, all follow-on migrations, the service worker, secure key provisioning, HTTP integration and production controls.
-- Commercial settings such as INR pricing, tax treatment, grace periods and offline lease duration are pilot assumptions. Confirm them before live use.
-
-## Checklists and source files
-
-| Path | Use |
+| Need | File |
 |---|---|
-| [Shared contract](shared/CONTRACTS.md) | Monorepo boundaries, command semantics, status codes and release sequence |
-| [Engineering guide](shared/ENGINEERING.md) | 15 sections including data model, offline reconciliation, security, deployment and scaling |
-| [Schema](postgres/001_core.sql) and [quick handler](postgres/002_quick.sql) | Baseline PostgreSQL references, also embedded in the engineering guide |
-| [Browser module](offline/offline.mjs) | Encrypted outbox, dependency ordering, retries and single-drain lock |
-| [Acceptance register](verification/ACCEPTANCE.csv) | 40 phase checks plus 10 product and 12 resilience cases. All begin pending for the new implementation |
-| [Handoff](shared/HANDOFF.md) | Copy for each completed phase |
-| [Integrity manifest](SHA256SUMS.txt) | SHA-256 for each bundled file except the manifest itself |
+| Start, repair or resume development | [Advanced master prompt](MASTER-PROMPT.md) |
+| Consolidate an existing split application | [Root layout, npm scripts and migration plan](shared/NPM-ARCHITECTURE.md) |
+| Review user journeys | [Product requirements](shared/PRODUCT.md) |
+| Find a screen by ID, route, handler or offline mode | [78-row screen map](shared/SCREEN-MAP.csv) |
+| Implement the data model and sync | [Engineering guide](shared/ENGINEERING.md) and [API contract](shared/CONTRACTS.md) |
+| Read extracted source examples | [SQL foundation](postgres/001_core.sql), [posting function](postgres/002_quick.sql) and [outbox](offline/offline.mjs) |
+| Verify the reference files | [Test instructions](verification/RUN.md), [database smoke test](verification/smoke.sql), [reconciliation](verification/reconcile.sql) and [browser test](verification/outbox-check.cjs) |
+| Record project results | [62 acceptance cases](verification/ACCEPTANCE.csv) and [handoff template](shared/HANDOFF.md) |
+
+## Phases
+
+| File | Screens | Outcome |
+|---|---:|---|
+| [01 Access and Home](phases/01-Foundation-and-onboarding.md) | 6 | Repair routes and prove enrollment, sign-in, first-run setup and offline boot. |
+| [02 Items and opening balances](phases/02-Item-masters-and-migration.md) | 12 | Define items, conversions and prices. Validate the opening import once. |
+| [03 Inventory and scanning](phases/03-Inventory-and-scanning.md) | 10 | Trace stock from receipt to issue, transfer or count across devices. |
+| [04 Purchases and inspection](phases/04-Purchasing-and-inspection.md) | 6 | Match partial deliveries and inspections to approved bills. |
+| [05 Sales and dispatch](phases/05-Sales-and-dispatch.md) | 8 | Reserve, dispatch and invoice once, including partial and direct flows. |
+| [06 Payments and expenses](phases/06-Payments-expenses-and-statements.md) | 3 | Allocate payments and credits without a second inventory movement. |
+| [07 Production](phases/07-Production-and-costing.md) | 6 | Trace actual material cost through WIP, output and scrap. |
+| [08 Job work and tools](phases/08-Job-work-and-tools.md) | 7 | Reconcile vendor materials and serialized tools held outside the store. |
+| [09 Reports](phases/09-Reports-and-analytics.md) | 6 | Trace totals to source rows and export an authorized snapshot. |
+| [10 Settings and staff operations](phases/10-Settings-billing-and-platform-operations.md) | 14 | Manage plans, security and the isolated staff console in the same app. |
+
+**Before Phase 01** verify the root manifest, supported runtime, schema history, active Next.js files and one-port development server. **After Phase 10** run the full regression matrix and a production build. These two checkpoints are included in the master prompt without adding extra phase files.
+
+## Application commands
+
+The ZIP contains instructions, reference code and tests. The root application manifest is created or updated in the project by the development agent. No nested package.json belongs inside this documentation folder. After the application scripts and environment are ready, run commands only from the project root.
+
+| Task | Root command |
+|---|---|
+| Install the full application | `npm i` |
+| Check schema revisions | `npm run db:status` |
+| Set up a fresh isolated development DB | `npm run db:setup` |
+| Upgrade an existing development schema after review | `npm run db:migrate` |
+| Start development | `npm run dev` |
+| Build the complete release | `npm run build` |
+| Serve the built app | `npm start` |
+| Verify all layers on prepared fixtures | `npm run verify` |
+
+PostgreSQL is persistent infrastructure. It must be available and configured separately. Do not run the fresh setup against an existing customer database. Standalone offline entry requires prior enrollment on the device. Official postings require a successful server response.
+
+**Release checks.** The [checksum manifest](SHA256SUMS.txt) covers every bundled file except itself. The reference checks do not prove completion of a local application. Record real status in development/ outside this folder.
