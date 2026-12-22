@@ -1,5 +1,7 @@
 ﻿# Phase 01 handoff | 20 December 2026
 
+**22 December 2026 local testing update:** Loopback registration now creates a verified owner session and opens A03 setup without Resend configuration. The preview guard excludes Vercel. Hosted verification and resend remain required. Targeted Vitest and TypeScript checks passed; browser and PostgreSQL fixture checks for this change remain pending. Phase 01 status and sign-off are unchanged.
+
 **In Progress.** The root npm application is verified locally. Phase 00 and Phase 01 release signatures remain pending. No release commit or image digest was issued.
 
 | Record | Evidence |

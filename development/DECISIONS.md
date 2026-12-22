@@ -1,5 +1,7 @@
 # Decisions and open risks
 
+- **22 December 2026, A01 local testing:** On a loopback origin outside Vercel, the existing identity preview guard permits direct registration without Resend. The registration transaction creates the owner, confirms its generated verification code through the restricted database broker, and creates a session before returning. The browser opens A03 setup immediately. Hosted registration continues to require delivered verification. This local testing exception conflicts with the normal A01 email verification requirement and needs review before live use. No schema change is needed.
+
 - A01 hosted registration and verification resend use the Resend HTTPS API. Keep verification mandatory before company setup. Store only the code hash in PostgreSQL and roll back issuance if delivery cannot be confirmed by the provider. The provider request has a four-second deadline to bound transaction time. If the provider accepts the message but the application cannot commit issuance, the owner can retry registration or use resend. Engineering owns verification of provider outage and ambiguous delivery behavior on the release candidate. Ops owns the sender domain, Vercel settings and remote PostgreSQL connectivity.
 
 - Continue implementation in phase order after technical checks. Keep human release approval separate and pending until it is given. This reconciles the owner's request for automatic continuation with the repository's signed release handoff.

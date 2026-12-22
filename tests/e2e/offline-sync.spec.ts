@@ -12,10 +12,10 @@ test("enrolls device, creates baseline snapshot, queues offline A06 entry in enc
     data: { name: "Offline Sync Owner", email, password, terms: true },
   });
   expect(reg.status()).toBe(201);
-  const { verificationCodePreview } = await reg.json();
-  expect(
-    (await page.request.post("/api/v1/auth/verify", { data: { code: verificationCodePreview } })).ok(),
-  ).toBe(true);
+  const { verificationCodePreview, emailVerified } = await reg.json();
+  if (!emailVerified) {
+    expect((await page.request.post("/api/v1/auth/verify", { data: { code: verificationCodePreview } })).ok()).toBe(true);
+  }
 
   const setup = await page.request.post("/api/v1/onboarding/company", {
     data: {

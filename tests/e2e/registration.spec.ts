@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import pg from "pg";
 
-test("resumes registration after reload and rotates the session on verification", async ({ page, playwright, baseURL }) => {
+test("creates a local account and resumes setup after reload", async ({ page, playwright, baseURL }) => {
   test.skip(process.env.MS_E2E_FIXTURES !== "1", "Requires the disposable PostgreSQL browser fixture");
 
   const email = `${randomUUID()}@example.test`;
@@ -13,53 +13,18 @@ test("resumes registration after reload and rotates the session on verification"
   await page.getByLabel("Password (min 12 characters)").fill(password);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/a03-setup$/);
   const registration = await (await page.request.get("/api/v1/auth/session")).json();
-  expect(registration.user.emailVerified).toBe(false);
+  expect(registration.user.emailVerified).toBe(true);
 
   const originalSession = await playwright.request.newContext({ baseURL: baseURL!, storageState: await page.context().storageState() });
   try {
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
-    await expect(page.getByText(email, { exact: true })).toBeVisible();
-    await page.goto("/app/a03-setup");
-    await expect(page).toHaveURL(/\/auth\/a01-join$/);
-    const cooldown = await page.request.post("/api/v1/auth/verify/resend", { data: { email } });
-    expect(cooldown.status()).toBe(429);
-    expect(cooldown.headers()["retry-after"]).toBe("60");
-    const mismatch = await page.request.post("/api/v1/auth/verify/resend", { data: { email: "other@example.test" } });
-    expect(mismatch.status()).toBe(401);
-
-    // Advance the send timestamp in the disposable fixture without waiting in the browser.
-    const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
-    await db.connect();
-    try {
-      const result = await db.query(
-        "UPDATE inv.email_verification SET sent_at = now() - interval '2 minutes' WHERE principal_id = $1",
-        [registration.user.principalId],
-      );
-      expect(result.rowCount).toBe(1);
-    } finally {
-      await db.end();
-    }
-
-    await page.getByRole("button", { name: "Resend code", exact: true }).click();
-    const preview = page.getByText("Local preview code");
-    await expect(preview).toBeVisible();
-    const code = (await preview.innerText()).match(/\d{6}/)?.[0];
-    expect(code).toBeTruthy();
     for (const width of [360, 390, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 });
-      await expect(page.getByLabel("6-digit code")).toBeVisible();
+      await expect(page.getByLabel("Legal business name")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
-    await page.getByLabel("6-digit code").fill("000000");
-    await page.getByRole("button", { name: "Verify & continue to Business Setup" }).click();
-    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toContainText("invalid");
-    await page.getByLabel("6-digit code").fill(code!);
-    await page.getByRole("button", { name: "Verify & continue to Business Setup" }).click();
-    await expect(page).toHaveURL(/\/app\/a03-setup$/);
-    expect((await originalSession.get("/api/v1/auth/session")).status()).toBe(401);
     expect(await (await page.request.get("/api/v1/auth/session")).json()).toMatchObject({
       user: { principalId: registration.user.principalId, emailVerified: true },
     });

@@ -101,3 +101,44 @@ describe("hosted owner verification email", () => {
     expect(database.release).toHaveBeenCalled();
   });
 });
+
+describe("local account creation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("VERCEL_URL", undefined);
+    vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("IDENTITY_RESEND_API_KEY", undefined);
+    vi.stubEnv("IDENTITY_EMAIL_FROM", undefined);
+    database.pool.query.mockResolvedValue({ rows: [{ attempts: 1 }] });
+    database.transactionQuery.mockResolvedValue({ rows: [{ principal_id: "test-id", conflict: false, verified: true }] });
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("verifies the new owner and creates a session in the registration transaction", async () => {
+    const response = await registerOwner();
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ emailVerified: true, verificationRequired: false, deliveryMode: "local_direct" });
+    expect(response.headers.get("set-cookie")).toContain("ms_session=");
+    expect(database.transactionQuery.mock.calls.map((call) => call[0])).toEqual([
+      "BEGIN",
+      "SELECT * FROM inv.auth_register_owner($1, $2, $3, $4, $5)",
+      "SELECT inv.auth_verify_email($1, $2) AS verified",
+      "SELECT inv.auth_create_session($1, $2, 14)",
+      "COMMIT",
+    ]);
+  });
+
+  it("rolls back if local verification fails", async () => {
+    database.transactionQuery.mockImplementation(async (sql: string) => ({
+      rows: sql.includes("auth_register_owner") ? [{ principal_id: "test-id", conflict: false }]
+        : sql.includes("auth_verify_email") ? [{ verified: false }] : [],
+    }));
+    expect((await registerOwner()).status).toBe(500);
+    expect(database.transactionQuery).toHaveBeenLastCalledWith("ROLLBACK");
+    expect(database.transactionQuery.mock.calls.some((call) => String(call[0]).includes("auth_create_session"))).toBe(false);
+  });
+});

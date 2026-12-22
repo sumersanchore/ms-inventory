@@ -58,11 +58,22 @@ export default function RegistrationForm({ pendingEmail }: { pendingEmail?: stri
         ok?: boolean;
         message?: string;
         email?: string;
-        deliveryMode?: "email" | "sandbox_preview";
+        emailVerified?: boolean;
+        deliveryMode?: "email" | "sandbox_preview" | "local_direct";
         verificationCodePreview?: string;
       };
       if (!res.ok || !data.ok) {
         setError(data.message ?? "Could not create account.");
+        return;
+      }
+      if (data.deliveryMode === "local_direct") {
+        if (!data.emailVerified) {
+          setStep("sign-in");
+          return;
+        }
+        toast.success("Account created", "Continuing to Business Setup.");
+        router.push("/app/a03-setup");
+        router.refresh();
         return;
       }
       setEmail(data.email ?? email.trim().toLowerCase());
