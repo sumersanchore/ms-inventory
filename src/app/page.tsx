@@ -40,7 +40,7 @@ const FEATURES = [
     icon: ShieldCheck,
     tone: "bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE]/60",
     title: "Strict Tenant Isolation",
-    desc: "One active owner per company, enrolled devices, isolated staff MFA console, and immutable audit history on every write.",
+    desc: "One active business admin per company, enrolled devices, isolated Super Admin MFA console, and immutable audit history on every write.",
   },
 ];
 
@@ -243,7 +243,7 @@ export default function PublicLandingPage() {
               Engineered for accuracy from shop floor to balance sheet
             </h2>
             <p className="type-body mt-4 text-[#64748B]">
-              One cohesive application serving public onboarding, owner operations, isolated staff
+              One cohesive application serving public onboarding, business admin operations, isolated Super Admin
               support, REST APIs, and offline capture without fragmented tools.
             </p>
           </div>
@@ -424,7 +424,7 @@ export default function PublicLandingPage() {
                 <ul className="mt-3 space-y-2.5 text-[14px] font-medium text-slate-100">
                   <li>
                     <Link href="/staff" className="hover:text-white hover:underline">
-                      Staff console
+                      Super Admin console
                     </Link>
                   </li>
                   <li>

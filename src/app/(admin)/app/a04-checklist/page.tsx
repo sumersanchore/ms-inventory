@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import Link from "next/link";
 import { CheckCircle2, Circle, ArrowRight, SkipForward, Compass } from "lucide-react";
-import { PageHeader, LoadingSkeleton, ErrorState, IconBadge } from "@/components/primitives";
+import { useScheduledLoad } from "@/hooks/use-scheduled-load";
+import { LoadingSkeleton, ErrorState } from "@/components/primitives";
 import { SetupGuideModal, type SetupChecklistTask } from "@/components/setup-guide-modal";
 import { useToast } from "@/components/toast-provider";
 
@@ -56,7 +56,7 @@ export default function SetupChecklistPage() {
       });
       if (!res.ok) {
         const data = (await res.json()) as { message?: string };
-        toast.error(data.message ?? "The checklist could not be updated.");
+        toast.error(data.message ?? "Could not update checklist.");
         if (res.status === 409) await load();
         return;
       }
@@ -73,84 +73,45 @@ export default function SetupChecklistPage() {
   const nextTask = tasks.find((t) => !t.done && !t.skipped);
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader
-        screenId="A04"
-        title="Setup checklist"
-        subtitle="Add items manually or import a spreadsheet. Follow every step in the guided modal."
-        offlineMode="Online"
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                setGuideStepKey(nextTask?.key);
-                setGuideOpen(true);
-              }}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF] px-4 text-[14px] font-semibold text-[#0057A8] hover:bg-[#DBEAFE] cursor-pointer"
-            >
-              <Compass className="h-4 w-4" strokeWidth={1.75} />
-              Step-by-step guide
-            </button>
-            <Link
-              href="/app/a05-overview"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097]"
-            >
-              Go to Dashboard
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-            </Link>
-          </>
-        }
-      />
+    <div className="mx-auto max-w-4xl space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="type-page-title">Setup checklist</h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setGuideStepKey(nextTask?.key);
+              setGuideOpen(true);
+            }}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF] px-4 text-[14px] font-semibold text-[#0057A8] hover:bg-[#DBEAFE] cursor-pointer"
+          >
+            <Compass className="h-4 w-4" strokeWidth={1.75} />
+            Guide
+          </button>
+          <Link
+            href="/app/a05-overview"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097]"
+          >
+            Go to Dashboard
+            <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+          </Link>
+        </div>
+      </div>
 
       {loading ? (
         <LoadingSkeleton rows={5} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : (
-        <div className="space-y-5">
-          {/* Guided Setup Banner */}
-          <div className="flex flex-col gap-4 rounded-[20px] border border-[#BFDBFE] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <IconBadge tone="blue" size="lg">
-                <Compass className="h-5 w-5" strokeWidth={1.75} />
-              </IconBadge>
-              <div>
-                <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#0057A8]">
-                  Guided Setup Modal
-                </p>
-                <p className="mt-0.5 text-[16px] font-bold tracking-[-0.02em] text-[#0F172A]">
-                  {nextTask
-                    ? `Next step: ${nextTask.label}`
-                    : "All setup steps are completed or skipped"}
-                </p>
-                <p className="mt-0.5 text-[13px] font-medium text-[#64748B]">
-                  {completed} of {tasks.length} steps completed — open the modal for instructions on every setup screen.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setGuideStepKey(nextTask?.key);
-                setGuideOpen(true);
-              }}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer"
-            >
-              Launch guide
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-            </button>
-          </div>
-
-          {/* Progress */}
-          <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)]">
-            <div className="flex items-center justify-between text-[14px]">
-              <span className="font-bold text-[#0F172A]">Progress</span>
-              <span className="font-bold text-[#64748B] tabular-nums">
-                {completed} of {tasks.length} completed
+        <div className="space-y-4">
+          <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]">
+            <div className="flex items-center justify-between text-[13px] font-bold">
+              <span className="text-[#0F172A]">Progress</span>
+              <span className="text-[#64748B] tabular-nums">
+                {completed} / {tasks.length}
               </span>
             </div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#F1F5F9]">
+            <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[#F1F5F9]">
               <div
                 className="h-full rounded-full bg-[#11664D] transition-all duration-300"
                 style={{ width: `${tasks.length ? (completed / tasks.length) * 100 : 0}%` }}
@@ -159,99 +120,53 @@ export default function SetupChecklistPage() {
           </div>
 
           <ul className="divide-y divide-[#E2E8F0] overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] shadow-[var(--shadow-card)]">
-            {tasks.map((task, idx) => (
+            {tasks.map((task) => (
               <li
                 key={task.key}
-                className="flex flex-col gap-3.5 p-5 transition-colors hover:bg-[#F8FAFC] sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+                className="flex flex-col gap-2.5 px-5 py-3.5 transition-colors hover:bg-[#F8FAFC] sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
-                <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   {task.done ? (
-                    <CheckCircle2
-                      className="mt-0.5 h-5 w-5 shrink-0 text-[#11664D] sm:mt-0"
-                      strokeWidth={2}
-                    />
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#11664D]" strokeWidth={2} />
                   ) : (
-                    <Circle
-                      className="mt-0.5 h-5 w-5 shrink-0 text-[#CBD5E1] sm:mt-0"
-                      strokeWidth={2}
-                    />
+                    <Circle className="h-5 w-5 shrink-0 text-[#CBD5E1]" strokeWidth={2} />
                   )}
-                  <div className="min-w-0">
-                    <div className="flex items-start gap-2.5 sm:items-center">
-                      <span
-                        className={`inline-flex h-6 min-w-[28px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-bold tabular-nums ${
-                          task.done
-                            ? "bg-[#ECFDF5] text-[#11664D] ring-1 ring-[#A7F3D0]"
-                            : "bg-[#F1F5F9] text-[#475569] ring-1 ring-[#E2E8F0]"
-                        }`}
-                      >
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <span
-                        className={`min-w-0 text-[15px] font-bold leading-snug ${
-                          task.done ? "text-[#11664D]" : "text-[#0F172A]"
-                        }`}
-                      >
-                        {task.label}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[13px] font-medium text-[#64748B]">
-                      {task.done
-                        ? "Completed"
+                  <span
+                    className={`min-w-0 text-[15px] font-semibold leading-snug ${
+                      task.done
+                        ? "text-[#11664D]"
                         : task.skipped
-                          ? "Skipped — can resume anytime"
-                          : task.required
-                            ? "Recommended first step"
-                            : "Optional"}
-                    </p>
-                  </div>
+                          ? "text-[#94A3B8] line-through"
+                          : "text-[#0F172A]"
+                    }`}
+                  >
+                    {task.label}
+                  </span>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
+                <div className="flex shrink-0 items-center gap-2 sm:justify-end">
                   {!task.done && !task.required && (
                     <button
                       type="button"
                       disabled={saving}
                       aria-label={`${task.skipped ? "Restore" : "Skip"}: ${task.label}`}
                       onClick={() => void toggleSkip(task)}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] disabled:opacity-50 cursor-pointer sm:min-w-[96px]"
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-[13px] font-semibold text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] disabled:opacity-50 cursor-pointer sm:min-w-[88px]"
                     >
-                      <SkipForward className="h-4 w-4" strokeWidth={1.75} />
+                      <SkipForward className="h-3.5 w-3.5" strokeWidth={1.75} />
                       {task.skipped ? "Restore" : "Skip"}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setGuideStepKey(task.key);
-                      setGuideOpen(true);
-                    }}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC] cursor-pointer sm:min-w-[78px]"
-                  >
-                    Guide
-                  </button>
                   <Link
                     href={task.href}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF] px-4 text-[13px] font-semibold text-[#0057A8] hover:bg-[#DBEAFE] sm:min-w-[108px]"
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 text-[13px] font-semibold text-[#0057A8] hover:bg-[#DBEAFE] sm:min-w-[100px]"
                   >
                     {task.done ? "Review" : "Open"}
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </Link>
                 </div>
               </li>
             ))}
           </ul>
-
-          <Link
-            href="/app/a06-quick"
-            className="ds-card-interactive block rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)]"
-          >
-            <h3 className="text-[16px] font-bold tracking-[-0.02em] text-[#0F172A]">
-              Try Quick Entry
-            </h3>
-            <p className="mt-1 text-[14px] font-medium text-[#64748B]">
-              Fast stock receipts, issues, purchases, or sales from A06.
-            </p>
-          </Link>
         </div>
       )}
 

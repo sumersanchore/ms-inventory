@@ -205,7 +205,7 @@ export interface StaffSession {
   staffId: string;
   email: string;
   displayName: string;
-  role: "super_admin" | "billing_ops" | "support_agent" | "readonly_auditor";
+  role: "super_admin";
   mfaVerified: boolean;
 }
 
@@ -224,7 +224,7 @@ export async function resolveStaffSessionFromToken(pool: PgPool, token: string |
             s.mfa_verified_at, st.disabled_at
      FROM inv_staff.staff_session s
      JOIN inv_staff.staff_identity st ON st.id = s.staff_id
-     WHERE s.secret_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`,
+     WHERE s.secret_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND st.role = 'super_admin'`,
     [sha256(token)],
   );
   const row = res.rows[0];

@@ -32,9 +32,9 @@ export default function StaffBillingPage() {
   if (unauth) {
     return (
       <div className="rounded-[18px] border border-[#FECACA] bg-[#FEF2F2] p-6 text-[14px]">
-        <p className="font-bold text-[#B71C1C]">Isolated Staff MFA session required</p>
+        <p className="font-bold text-[#B71C1C]">Super Admin MFA session required</p>
         <Link href="/staff" className="mt-2 inline-block font-semibold text-[#0057A8] underline">
-          Sign in with Staff MFA first
+          Sign in with Super Admin MFA first
         </Link>
       </div>
     );

@@ -16,7 +16,6 @@ import {
   Truck,
   Handshake,
   Timer,
-  BarChart3,
   CheckSquare,
   Compass,
 } from "lucide-react";
@@ -180,12 +179,6 @@ export default function DashboardHomePage() {
       <PageHeader
         screenId="A05"
         title="Home"
-        subtitle={
-          data
-            ? `Confirmed ledger rev ${data.rev} · As of ${new Date(data.asOf).toLocaleString()}`
-            : "Real-time inventory overview backed by PostgreSQL"
-        }
-        offlineMode="Cached"
         actions={
           <>
             <button
@@ -207,15 +200,15 @@ export default function DashboardHomePage() {
         }
       />
 
-      {/* Setup Checklist & Step-by-Step Guide Modal Trigger */}
+      {/* Setup Trigger (compact) */}
       <div className="flex flex-wrap items-center gap-2.5">
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF] px-4 text-[14px] font-semibold text-[#0057A8] hover:bg-[#DBEAFE] cursor-pointer"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 text-[13px] font-semibold text-[#0057A8] hover:bg-[#DBEAFE] cursor-pointer"
         >
           <Compass className="h-4 w-4" strokeWidth={1.75} />
-          <span>Step-by-step setup guide</span>
+          <span>Setup guide</span>
           {totalSetupCount > 0 && (
             <span
               className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
@@ -230,62 +223,50 @@ export default function DashboardHomePage() {
         </button>
         <Link
           href="/app/a04-checklist"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC]"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC]"
         >
           <CheckSquare className="h-4 w-4 text-[#64748B]" strokeWidth={1.75} />
           Setup checklist
         </Link>
       </div>
 
-      {/* Primary Workflow Shortcuts */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Primary Shortcuts */}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Link
           href="/app/p02-receive"
-          className="ds-card-interactive flex items-center gap-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
+          className="ds-card-interactive flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
         >
-          <IconBadge tone="blue" size="lg">
+          <IconBadge tone="blue" size="md">
             <ArrowDownToLine className="h-5 w-5" strokeWidth={1.75} />
           </IconBadge>
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-bold text-[#0F172A]">Receive Purchase</p>
-            <p className="text-[12px] font-semibold text-[#64748B]">GRN · P02</p>
-          </div>
+          <p className="truncate text-[14px] font-bold text-[#0F172A]">Receive Purchase</p>
         </Link>
         <Link
           href="/app/s06-invoice"
-          className="ds-card-interactive flex items-center gap-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
+          className="ds-card-interactive flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
         >
-          <IconBadge tone="emerald" size="lg">
+          <IconBadge tone="emerald" size="md">
             <ShoppingBag className="h-5 w-5" strokeWidth={1.75} />
           </IconBadge>
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-bold text-[#0F172A]">Sell Now</p>
-            <p className="text-[12px] font-semibold text-[#64748B]">Dispatch & Invoice · S06</p>
-          </div>
+          <p className="truncate text-[14px] font-bold text-[#0F172A]">Sell Now</p>
         </Link>
         <Link
           href="/app/i04-issue"
-          className="ds-card-interactive flex items-center gap-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
+          className="ds-card-interactive flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
         >
-          <IconBadge tone="amber" size="lg">
+          <IconBadge tone="amber" size="md">
             <ArrowUpFromLine className="h-5 w-5" strokeWidth={1.75} />
           </IconBadge>
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-bold text-[#0F172A]">Issue Material</p>
-            <p className="text-[12px] font-semibold text-[#64748B]">Consume or Custody · I04</p>
-          </div>
+          <p className="truncate text-[14px] font-bold text-[#0F172A]">Issue Material</p>
         </Link>
         <Link
           href="/app/a06-quick"
-          className="ds-card-interactive flex items-center gap-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
+          className="ds-card-interactive flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
         >
-          <IconBadge tone="indigo" size="lg">
+          <IconBadge tone="indigo" size="md">
             <Wrench className="h-5 w-5" strokeWidth={1.75} />
           </IconBadge>
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-bold text-[#0F172A]">Quick Entry</p>
-            <p className="text-[12px] font-semibold text-[#64748B]">Offline Queue · A06</p>
-          </div>
+          <p className="truncate text-[14px] font-bold text-[#0F172A]">Quick Entry</p>
         </Link>
       </div>
 
@@ -298,17 +279,17 @@ export default function DashboardHomePage() {
           {/* Live KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
-              label="Total inventory value"
+              label="Inventory value"
               value={formatInr(data.kpis.inventoryValue)}
-              hint={`${data.kpis.activeStockedSkus} stocked SKUs`}
+              hint={`${data.kpis.activeStockedSkus} SKUs`}
               tone="primary"
               href="/app/r02-value"
               icon={<IndianRupee className="h-[18px] w-[18px]" strokeWidth={1.75} />}
             />
             <MetricCard
-              label="Available stock (base units)"
+              label="Available stock"
               value={formatQtyDisplay(data.kpis.availableQty)}
-              hint={`Reserved: ${formatQtyDisplay(data.kpis.reservedQty)} · Hold: ${formatQtyDisplay(data.kpis.holdQty)}`}
+              hint={`Reserved ${formatQtyDisplay(data.kpis.reservedQty)} · Hold ${formatQtyDisplay(data.kpis.holdQty)}`}
               tone="success"
               href="/app/i01-balances"
               icon={<PackageCheck className="h-[18px] w-[18px]" strokeWidth={1.75} />}
@@ -316,7 +297,6 @@ export default function DashboardHomePage() {
             <MetricCard
               label="Low / Out of stock"
               value={`${data.kpis.lowStockCount} / ${data.kpis.outOfStockCount}`}
-              hint="Below reorder / zero owned"
               tone={
                 data.kpis.lowStockCount > 0 || data.kpis.outOfStockCount > 0
                   ? "warning"
@@ -328,59 +308,53 @@ export default function DashboardHomePage() {
             <MetricCard
               label="Pending POs / SOs"
               value={`${data.kpis.pendingPurchaseOrders} / ${data.kpis.pendingSalesOrders}`}
-              hint="Open confirmed or partial"
               href="/app/p01-order"
               icon={<ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.75} />}
             />
-            <MetricCard
-              label="In-transit stock"
-              value={formatQtyDisplay(data.kpis.transitQty)}
-              hint="Between warehouses"
-              href="/app/i05-transfer"
-              icon={<Truck className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-            />
-            <MetricCard
-              label="Vendor-held / Job work"
-              value={`${formatQtyDisplay(data.kpis.vendorHeldQty)}`}
-              hint={`${data.kpis.pendingJobWork} open challans`}
-              href="/app/j03-settlement"
-              icon={<Handshake className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-            />
-            <MetricCard
-              label="Overdue tool returns"
-              value={data.kpis.overdueToolReturns}
-              hint="Past expected return date"
-              tone={data.kpis.overdueToolReturns > 0 ? "danger" : "default"}
-              href="/app/t03-checkin"
-              icon={<Timer className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-            />
-            <MetricCard
-              label="Reports & audit"
-              value="R01"
-              hint="Valuation, margin & trace"
-              href="/app/r01-reports"
-              icon={<BarChart3 className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-            />
+            {Number(data.kpis.transitQty) > 0 && (
+              <MetricCard
+                label="In-transit"
+                value={formatQtyDisplay(data.kpis.transitQty)}
+                href="/app/i05-transfer"
+                icon={<Truck className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+              />
+            )}
+            {(Number(data.kpis.vendorHeldQty) > 0 || data.kpis.pendingJobWork > 0) && (
+              <MetricCard
+                label="Job work"
+                value={`${formatQtyDisplay(data.kpis.vendorHeldQty)}`}
+                hint={`${data.kpis.pendingJobWork} open`}
+                href="/app/j03-settlement"
+                icon={<Handshake className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+              />
+            )}
+            {data.kpis.overdueToolReturns > 0 && (
+              <MetricCard
+                label="Overdue tools"
+                value={data.kpis.overdueToolReturns}
+                tone="danger"
+                href="/app/t03-checkin"
+                icon={<Timer className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+              />
+            )}
           </div>
 
           <div className="grid gap-5 lg:grid-cols-5">
             {/* Inward vs Outward Trend */}
             <section className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)] sm:p-6 lg:col-span-3">
               <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="type-subheading">
-                  Stock inward vs outward value (14 days)
-                </h2>
+                <h2 className="type-subheading">Inward vs outward (14 days)</h2>
                 <Link
                   href="/app/r02-value"
                   className="text-[13px] font-bold text-[#0057A8] hover:text-[#005097] hover:underline"
                 >
-                  Full report
+                  Reports
                 </Link>
               </div>
               {chartData.length === 0 ? (
                 <EmptyState
-                  title="No stock movements recorded yet"
-                  description="Post an opening balance (M12), receipt (I03/P02), or dispatch (S05/S06) to populate real inward and outward trends."
+                  title="No movements yet"
+                  description="Add an item and record your first receipt or sale."
                   action={
                     <Link
                       href="/app/m01-item"
@@ -437,8 +411,7 @@ export default function DashboardHomePage() {
               </div>
               {data.recentDocuments.length === 0 ? (
                 <div className="rounded-[16px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-[14px] font-medium text-[#64748B]">
-                  No posted documents yet. Your stock journal will appear here as transactions are
-                  confirmed.
+                  No transactions yet.
                 </div>
               ) : (
                 <ul className="divide-y divide-[#E2E8F0]">

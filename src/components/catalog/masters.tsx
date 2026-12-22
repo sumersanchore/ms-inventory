@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
+import { X } from "lucide-react";
 import { useOfflineSyncState } from "@/components/sync-centre";
 import {
   grid,
@@ -70,7 +71,9 @@ export function Editor({
   clear,
 }: Props & { record: Row | undefined; screen: number; clear: () => void }) {
   const { online } = useOfflineSyncState();
-  const [newUnit,setNewUnit]=useState(""),[inline,show]=useState(false)
+  const [newUnit, setNewUnit] = useState(""), [inline, show] = useState(false);
+  const [newBrand, setNewBrand] = useState(""), [showBrand, setShowBrand] = useState(false);
+  const [showCategory, setShowCategory] = useState(false);
   const [kind, setKind] = useState(r?.kind || "raw"),
     [category, setCategory] = useState(r?.category_id),
     [tax, setTax] = useState(r?.gst_status || "unregistered"),
@@ -143,10 +146,48 @@ export function Editor({
     );
   }
   return (
-    <>{items&&online&&!locked&&<><button className={button} type="button" onClick={()=>show(!inline)}>{inline?"Cancel new unit":"Create base unit"}</button>{inline&&<NewUnit send={send} onDone={id=>{setNewUnit(id);show(false)}}/>}</>}<form className={panel} onSubmit={submit}>
-      <h2 className="text-base font-semibold">
-        {r ? "Edit " + r.name : items ? "New item" : "New contact"}
-      </h2>
+    <div className={panel}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[18px] font-bold tracking-[-0.02em] text-[#0F172A]">
+          {r ? "Edit " + r.name : items ? "New item" : "New contact"}
+        </h2>
+        {items && online && !locked && (
+          <button
+            className="inline-flex min-h-[38px] items-center rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-[13px] font-semibold text-[#0057A8] hover:bg-[#EFF6FF] cursor-pointer"
+            type="button"
+            onClick={() => show(!inline)}
+          >
+            {inline ? "Cancel unit" : "+ New unit"}
+          </button>
+        )}
+      </div>
+      {items && online && !locked && inline && (
+        <QuickCreateModal title="Create base unit" onClose={() => show(false)}>
+          <NewUnit send={send} onDone={(id) => { setNewUnit(id); show(false); }} />
+        </QuickCreateModal>
+      )}
+      {items && online && !locked && showCategory && (
+        <QuickCreateModal title="Create category / sub-category" onClose={() => setShowCategory(false)}>
+          <NewNode
+            kind="category"
+            parents={data.categories.filter((a) => !a.archived_at)}
+            send={send}
+            onDone={(id) => { setCategory(id); setShowCategory(false); }}
+            onCancel={() => setShowCategory(false)}
+          />
+        </QuickCreateModal>
+      )}
+      {items && online && !locked && showBrand && (
+        <QuickCreateModal title="Create brand" onClose={() => setShowBrand(false)}>
+          <NewNode
+            kind="brand"
+            send={send}
+            onDone={(id) => { setNewBrand(id); setShowBrand(false); }}
+            onCancel={() => setShowBrand(false)}
+          />
+        </QuickCreateModal>
+      )}
+      <form className="space-y-4" onSubmit={submit}>
       <div className={grid}>
         <Field k="name" label={items ? "Name" : "Display name"} initial={r?.name} />
         {items ? (
@@ -172,10 +213,20 @@ export function Editor({
               ]}
             />
             <Field
-              key={data.units.some(u=>u.id===newUnit)?newUnit:"existing"} k="baseUnitId"
+              key={data.units.some((u) => u.id === newUnit) ? newUnit : "existing"}
+              k="baseUnitId"
               label="Base unit"
-              options={data.units}
-              initial={newUnit||r?.base_unit_id}
+              options={[
+                ...data.units,
+                ...(online && !locked ? [{ id: "__new__", name: "+ Create new unit" } as Row] : []),
+              ]}
+              initial={newUnit || r?.base_unit_id}
+              on={(val) => {
+                if (val === "__new__") {
+                  show(true);
+                  setNewUnit("");
+                }
+              }}
               disabled={locked}
             />
             {kind !== "service" && (
@@ -188,25 +239,46 @@ export function Editor({
               />
             )}
             <Field
+              key={data.categories.some((a) => a.id === category) ? category : "existing-category"}
               k="categoryId"
               label="Category"
-              options={data.categories.filter((a) => !a.archived_at || a.id === category)}
+              options={[
+                ...data.categories.filter((a) => !a.archived_at || a.id === category),
+                ...(online && !locked ? [{ id: "__new__", name: "+ Create new category" } as Row] : []),
+              ]}
               initial={category}
-              on={setCategory}
+              on={(val) => {
+                if (val === "__new__") {
+                  setShowCategory(true);
+                  setCategory("");
+                } else {
+                  setCategory(val);
+                }
+              }}
               optional
             />
             <Field
+              key={data.brands.some((a) => a.id === newBrand) ? newBrand : "existing-brand"}
               k="brandId"
               label="Brand"
-              options={data.brands.filter((a) => !a.archived_at || a.id === r?.brand_id)}
-              initial={r?.brand_id}
+              options={[
+                ...data.brands.filter((a) => !a.archived_at || a.id === r?.brand_id),
+                ...(online && !locked ? [{ id: "__new__", name: "+ Create new brand" } as Row] : []),
+              ]}
+              initial={newBrand || r?.brand_id}
+              on={(val) => {
+                if (val === "__new__") {
+                  setShowBrand(true);
+                  setNewBrand("");
+                }
+              }}
               optional
             />
-            <Field k="barcode" label="Barcode · scan or type" initial={r?.barcode} optional />
-            <Field k="image" label="Image URL (HTTPS)" type="url" initial={assets.image} optional />
+            <Field k="barcode" label="Barcode" initial={r?.barcode} optional />
+            <Field k="image" label="Image URL" type="url" initial={assets.image} optional />
             <Field
               k="drawing"
-              label="Drawing URL (HTTPS)"
+              label="Drawing URL"
               type="url"
               initial={assets.drawing}
               optional
@@ -328,7 +400,104 @@ export function Editor({
           {r ? "Cancel edit" : "Clear"}
         </button>
       </div>
-    </form></>
+      </form>
+    </div>
+  );
+}
+
+function QuickCreateModal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className="animate-ds-fade fixed inset-0 z-[80] flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="animate-ds-pop w-full max-w-md rounded-[22px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-popover)] sm:p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h3 className="text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">{title}</h3>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="flex h-9 w-9 items-center justify-center rounded-[10px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] cursor-pointer"
+          >
+            <X className="h-4 w-4" strokeWidth={2} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function NewNode({
+  kind,
+  parents,
+  send,
+  onDone,
+  onCancel,
+}: {
+  kind: "brand" | "category";
+  parents?: Row[];
+  send: Props["send"];
+  onDone?: (id: string) => void;
+  onCancel?: () => void;
+}) {
+  const isCategory = kind === "category";
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        const f = formData(e);
+        attempt(
+          send("masters/taxonomy", {
+            id: crypto.randomUUID(),
+            name: f.name,
+            kind,
+            parentId: isCategory ? f.parentId || null : null,
+            active: true,
+          }).then((result) => onDone?.(result.id)),
+        );
+      }}
+    >
+      <div className="min-w-[200px] flex-1">
+        <Field k="name" label={isCategory ? "New category / sub-category name" : "New brand name"} />
+      </div>
+      {isCategory && parents && parents.length > 0 && (
+        <div className="min-w-[180px] flex-1">
+          <Field k="parentId" label="Parent category (optional)" options={parents} optional />
+        </div>
+      )}
+      <div className="flex gap-2">
+        <Primary>{isCategory ? "Create category" : "Create brand"}</Primary>
+        {onCancel && (
+          <button className={button} type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
   );
 }
 

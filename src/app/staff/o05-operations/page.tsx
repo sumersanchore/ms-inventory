@@ -42,9 +42,9 @@ export default function StaffOpsPage() {
   if (unauth) {
     return (
       <div className="rounded-[18px] border border-[#FECACA] bg-[#FEF2F2] p-6 text-[14px]">
-        <p className="font-bold text-[#B71C1C]">Isolated Staff MFA session required</p>
+        <p className="font-bold text-[#B71C1C]">Super Admin MFA session required</p>
         <Link href="/staff" className="mt-2 inline-block font-semibold text-[#0057A8] underline">
-          Sign in with Staff MFA first
+          Sign in with Super Admin MFA first
         </Link>
       </div>
     );
@@ -55,7 +55,7 @@ export default function StaffOpsPage() {
       <PageHeader
         screenId="O05"
         title="Health & audit"
-        subtitle="Monitor background PostgreSQL job leases and isolated staff audit events."
+        subtitle="Monitor background PostgreSQL job leases and Super Admin audit events."
         offlineMode="Online"
       />
       <div className="grid gap-5 lg:grid-cols-2">
@@ -99,7 +99,7 @@ export default function StaffOpsPage() {
 
         <div className="ds-table-wrap">
           <div className="border-b border-[#E2E8F0] px-5 py-4 text-[16px] font-bold tracking-[-0.02em] text-[#0F172A]">
-            Staff audit log
+            Super Admin audit log
           </div>
           <table className="w-full text-left text-[14px]">
             <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]">
@@ -113,7 +113,7 @@ export default function StaffOpsPage() {
               {audits.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-5 py-10 text-center font-medium text-[#64748B]">
-                    No staff events yet.
+                    No Super Admin events yet.
                   </td>
                 </tr>
               ) : (

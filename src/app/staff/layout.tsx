@@ -19,7 +19,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                   href="/staff"
                   className="text-[16px] font-extrabold tracking-[-0.04em] text-white"
                 >
-                  MS Inventory · Staff Console
+                  MS Inventory · Super Admin Console
                 </Link>
                 <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-sky-100">
                   Online Only · MFA Isolated
@@ -27,7 +27,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
               </div>
             </div>
             <nav
-              aria-label="Staff navigation"
+              aria-label="Super admin navigation"
               className="flex flex-wrap items-center gap-1.5 text-[14px] font-semibold text-sky-100"
             >
               {[

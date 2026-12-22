@@ -63,7 +63,7 @@ export default function HelpSupportPage() {
 
         <form onSubmit={createGrant} className="space-y-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)]">
           <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">Temporary diagnostic access</h2>
-          <p className="text-[12px] text-[#64748B]">Support staff have zero access to your business records unless you grant temporary consent here.</p>
+          <p className="text-[12px] text-[#64748B]">Super Admins have zero access to your business records unless you grant temporary consent here.</p>
           <input required value={grantReason} onChange={(e) => setGrantReason(e.target.value)} placeholder="Reason for granting 24h sync diagnostics" className="ds-control w-full text-[14px]" />
           <button type="submit" className="min-h-[44px] rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC] cursor-pointer disabled:opacity-50">Grant 24h access</button>
           <ul className="divide-y divide-[#E2E8F0] text-[13px] pt-2">

@@ -7,7 +7,7 @@ function staffUnavailable() {
   return NextResponse.json({
     ok: false,
     code: "STAFF_AUTH_UNAVAILABLE",
-    message: "Staff access is unavailable until isolated MFA is configured.",
+    message: "Super Admin access is unavailable until isolated MFA is configured.",
   }, { status: 503 });
 }
 

@@ -103,10 +103,8 @@ export function SegmentedFilter<T extends string>({
 }
 
 export function PageHeader({
-  screenId,
   title,
   subtitle,
-  offlineMode,
   actions,
 }: {
   screenId: string;
@@ -115,33 +113,18 @@ export function PageHeader({
   offlineMode?: "Online" | "Cached" | "Queue" | "Evidence" | "Mixed" | "Local";
   actions?: React.ReactNode;
 }) {
-  const modeTone =
-    offlineMode === "Queue" || offlineMode === "Local"
-      ? "success"
-      : offlineMode === "Cached"
-        ? "primary"
-        : offlineMode === "Mixed" || offlineMode === "Evidence"
-          ? "warning"
-          : "neutral";
-
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#475569] shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-            {screenId}
-          </span>
-          <h1 className="type-page-title">{title}</h1>
-          {offlineMode ? <StatusPill tone={modeTone}>{offlineMode}</StatusPill> : null}
-        </div>
+        <h1 className="type-page-title">{title}</h1>
         {subtitle ? (
-          <p className="mt-1.5 max-w-3xl text-[15px] font-medium leading-relaxed text-[#64748B]">
+          <p className="mt-1 max-w-2xl text-[14px] font-medium leading-relaxed text-[#64748B]">
             {subtitle}
           </p>
         ) : null}
       </div>
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0 no-print">{actions}</div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 no-print">{actions}</div>
       ) : null}
     </div>
   );
