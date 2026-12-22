@@ -39,6 +39,7 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 import { SyncCentreDrawer, useOfflineSyncState } from "./sync-centre";
+import { useToast } from "./toast-provider";
 
 export interface NavItem {
   label: string;
@@ -281,6 +282,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const toast = useToast();
   const [queryString, setQueryString] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const wasTabletRef = useRef<boolean | null>(null);
@@ -288,6 +290,8 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [featuresOpen, setFeaturesOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [sampleEnabled, setSampleEnabled] = useState(false);
+  const [sampleBusy, setSampleBusy] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -395,6 +399,44 @@ export function AppShell({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    if (user.setupRequired) return;
+    fetch("/api/v1/settings/sample-data")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { ok?: boolean; enabled?: boolean } | null) => {
+        if (j?.ok) setSampleEnabled(Boolean(j.enabled));
+      })
+      .catch(() => {});
+  }, [user.setupRequired]);
+
+  async function toggleSampleData() {
+    if (sampleBusy) return;
+    setSampleBusy(true);
+    const nextAction = sampleEnabled ? "disable" : "enable";
+    try {
+      const res = await fetch("/api/v1/settings/sample-data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: nextAction }),
+      });
+      const json = (await res.json()) as { ok?: boolean; enabled?: boolean; count?: number; message?: string };
+      if (!res.ok || !json.ok) {
+        toast.error("Sample data failed", json.message);
+        return;
+      }
+      setSampleEnabled(Boolean(json.enabled));
+      toast.success(
+        json.enabled ? "Sample data enabled" : "Sample data removed",
+        json.enabled ? `${json.count ?? 100} sample items loaded.` : "Sample items and contacts cleared.",
+      );
+      router.refresh();
+    } catch {
+      toast.error("Network error updating sample data.");
+    } finally {
+      setSampleBusy(false);
+    }
+  }
 
   async function handleLogout() {
     (await import("@/offline/manager")).lockVault();
@@ -928,6 +970,32 @@ export function AppShell({
               )}
               <span className="hidden lg:inline">{online ? "Online" : "Offline"}</span>
             </button>
+
+            {/* Sample Data Enable/Disable Toggle (right of Online) */}
+            {!user.setupRequired && (
+              <button
+                type="button"
+                disabled={sampleBusy || !online}
+                onClick={() => void toggleSampleData()}
+                title="Toggle 100 sample items & 10 contacts"
+                className={`inline-flex h-11 items-center gap-1.5 rounded-[12px] border px-3 text-[12px] font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                  sampleEnabled
+                    ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#0057A8] hover:bg-[#DBEAFE]"
+                    : "border-[#E2E8F0] bg-[#FFFFFF] text-[#64748B] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                }`}
+                aria-label="Toggle sample data"
+                aria-pressed={sampleEnabled}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    sampleEnabled ? "bg-[#0057A8]" : "bg-[#CBD5E1]"
+                  }`}
+                />
+                <span className="hidden sm:inline">
+                  {sampleBusy ? "Working..." : sampleEnabled ? "Sample: ON" : "Sample: OFF"}
+                </span>
+              </button>
+            )}
 
             <Link
               href="/app/c01-alerts"

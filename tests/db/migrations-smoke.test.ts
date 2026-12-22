@@ -75,19 +75,23 @@ describe.skipIf(!testDbUrl)("isolated PostgreSQL migration & smoke integration",
         const noScope = await appPool.query("SELECT id FROM inv.company");
         expect(noScope.rows).toHaveLength(0);
 
-        // 4. Provision two separate owners & companies via broker + tenant tx
+        // 4. Direct registration creates two separate owners without OTP.
+        const emailA = `owner-a-${randomUUID()}@example.test`;
+        const emailB = `owner-b-${randomUUID()}@example.test`;
         const regA = await appPool.query<{ principal_id: string }>(
-          "SELECT principal_id FROM inv.auth_register_owner('Owner A', $1, 'scrypt$salt$hash', 'terms-2026-12', 'codehashA')",
-          [`owner-a-${randomUUID()}@example.test`],
+          "SELECT principal_id FROM inv.auth_register_owner_direct('Owner A', $1, 'scrypt$salt$hash', 'terms-2026-12')",
+          [emailA],
         );
         const regB = await appPool.query<{ principal_id: string }>(
-          "SELECT principal_id FROM inv.auth_register_owner('Owner B', $1, 'scrypt$salt$hash', 'terms-2026-12', 'codehashB')",
-          [`owner-b-${randomUUID()}@example.test`],
+          "SELECT principal_id FROM inv.auth_register_owner_direct('Owner B', $1, 'scrypt$salt$hash', 'terms-2026-12')",
+          [emailB],
         );
         const actorA = regA.rows[0]!.principal_id;
         const actorB = regB.rows[0]!.principal_id;
-        await appPool.query("SELECT inv.auth_verify_email($1, 'codehashA')", [actorA]);
-        await appPool.query("SELECT inv.auth_verify_email($1, 'codehashB')", [actorB]);
+        const login = await appPool.query<{ email_verified_at: Date | null }>(
+          "SELECT email_verified_at FROM inv.auth_lookup_login($1)", [emailA],
+        );
+        expect(login.rows[0]?.email_verified_at).not.toBeNull();
 
         const coA = randomUUID();
         const coB = randomUUID();

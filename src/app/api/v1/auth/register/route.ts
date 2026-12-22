@@ -56,6 +56,12 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
+    if ((err as { code?: string })?.code === "42883") {
+      return NextResponse.json(
+        { ok: false, code: "MIGRATION_REQUIRED", message: "Account creation is temporarily unavailable while the database is being upgraded." },
+        { status: 503 },
+      );
+    }
     return handleApiError(err);
   } finally {
     client.release();

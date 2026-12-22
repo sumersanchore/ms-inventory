@@ -61,4 +61,15 @@ describe("direct account creation", () => {
     expect(database.transactionQuery).toHaveBeenLastCalledWith("ROLLBACK");
     expect(database.transactionQuery.mock.calls.some((call) => String(call[0]).includes("auth_create_session"))).toBe(false);
   });
+
+  it("reports a missing registration function as a pending database migration", async () => {
+    database.transactionQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("auth_register_owner_direct")) throw Object.assign(new Error("function missing"), { code: "42883" });
+      return { rows: [] };
+    });
+    const response = await registerOwner();
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "MIGRATION_REQUIRED" });
+    expect(database.transactionQuery).toHaveBeenLastCalledWith("ROLLBACK");
+  });
 });
