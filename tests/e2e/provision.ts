@@ -6,7 +6,8 @@ export async function provision(api: APIRequestContext, name: string) {
     data: { ...login, name, terms: true },
   });
   expect(register.status()).toBe(201);
-  const { verificationCodePreview, emailVerified } = await register.json();
+  const { emailVerified } = await register.json();
+  expect(emailVerified).toBe(true);
   const setup = {
     setupId: randomUUID(),
     legalName: name,
@@ -15,10 +16,6 @@ export async function provision(api: APIRequestContext, name: string) {
     pinCode: "411001",
     taxStatus: "unregistered",
   };
-  if (!emailVerified) {
-    expect((await api.post("/api/v1/onboarding/company", { data: setup })).status()).toBe(403);
-    expect((await api.post("/api/v1/auth/verify", { data: { code: verificationCodePreview } })).ok()).toBe(true);
-  }
   const result = await api.post("/api/v1/onboarding/company", { data: setup });
   expect(result.status(), await result.text()).toBe(201);
   const { companyId, warehouseId } = await result.json();

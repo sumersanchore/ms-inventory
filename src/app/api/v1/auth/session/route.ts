@@ -64,6 +64,12 @@ export async function POST(req: NextRequest) {
       "SELECT inv.auth_create_session($1, $2, 14)",
       [p.principal_id, sha256(token)],
     );
+    if (!p.email_verified_at) {
+      const completed = await pool.query<{ completed: boolean }>(
+        "SELECT inv.auth_complete_unverified_session($1) AS completed", [sha256(token)],
+      );
+      if (!completed.rows[0]?.completed) throw new Error("Could not complete account registration");
+    }
 
     const coRes = await pool.query<{ company_id: string; legal_name: string }>(
       "SELECT company_id, legal_name FROM inv.resolve_owner_company($1)",
@@ -73,9 +79,9 @@ export async function POST(req: NextRequest) {
 
     const res = NextResponse.json({
       ok: true,
-      emailVerified: p.email_verified_at !== null,
+      emailVerified: true,
       companyId: co?.company_id ?? null,
-      redirectTo: p.email_verified_at ? (co ? "/app/a05-overview" : "/app/a03-setup") : "/auth/a01-join",
+      redirectTo: co ? "/app/a05-overview" : "/app/a03-setup",
     });
     setSecureSessionCookie(res, OWNER_COOKIE, token);
     return res;

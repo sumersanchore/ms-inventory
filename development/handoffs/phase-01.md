@@ -1,6 +1,6 @@
 ﻿# Phase 01 handoff | 20 December 2026
 
-**22 December 2026 local testing update:** Loopback registration now creates a verified owner session and opens A03 setup without Resend configuration. The preview guard excludes Vercel. Hosted verification and resend remain required. Targeted Vitest and TypeScript checks passed; browser and PostgreSQL fixture checks for this change remain pending. Phase 01 status and sign-off are unchanged.
+**22 December 2026 testing update:** Local and hosted registration now create an owner session and open A03 setup without OTP or Resend. Migration 014 adds a restricted direct registration broker and permits previously pending owners to finish registration after password sign-in. The OTP UI and verification routes were removed. This bypass of mailbox ownership is recorded in DECISIONS.md. Targeted Vitest (7 tests), TypeScript and lint passed. The disposable PostgreSQL test could not start: embedded-postgres failed in Node 22.11.0 with `uv_os_get_passwd` `ENOMEM`. Browser and database integration checks remain pending. Phase 01 status and sign-off are unchanged.
 
 **In Progress.** The root npm application is verified locally. Phase 00 and Phase 01 release signatures remain pending. No release commit or image digest was issued.
 

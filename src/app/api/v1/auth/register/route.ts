@@ -1,10 +1,8 @@
-import { randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSharedPool } from "@/server/runtime";
-import { checkRateLimit, checkSameOrigin, createSecretToken, hashPassword, identityPreviewEnabled, OWNER_COOKIE, setSecureSessionCookie, sha256 } from "@/server/auth";
+import { checkRateLimit, checkSameOrigin, createSecretToken, hashPassword, OWNER_COOKIE, setSecureSessionCookie, sha256 } from "@/server/auth";
 import { handleApiError, parseJsonBody } from "@/server/api";
-import { getVerificationDelivery, sendVerificationEmail, verificationDeliveryUnavailable } from "@/server/verification-email";
 
 export const runtime = "nodejs";
 
@@ -20,9 +18,6 @@ export async function POST(req: NextRequest) {
   const parsed = await parseJsonBody(req, schema);
   if (!parsed.ok) return parsed.response;
 
-  const localDirect = identityPreviewEnabled();
-  const delivery = localDirect ? null : getVerificationDelivery();
-  if (!localDirect && !delivery) return verificationDeliveryUnavailable();
   const pool = getSharedPool();
   if (!pool) return NextResponse.json({ ok: false, code: "SERVICE_UNAVAILABLE", message: "Database unavailable" }, { status: 503 });
 
@@ -32,32 +27,19 @@ export async function POST(req: NextRequest) {
   }
 
   const { email, name, password } = parsed.data;
-  const registrationResponse = { ok: true, email, verificationRequired: !localDirect, deliveryMode: localDirect ? "local_direct" : delivery!.mode };
+  const registrationResponse = { ok: true, email, verificationRequired: false, deliveryMode: "direct" };
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const code = String(randomInt(100000, 1000000));
     const { rows: [principal] } = await client.query<{ principal_id: string | null; conflict: boolean }>(
-      "SELECT * FROM inv.auth_register_owner($1, $2, $3, $4, $5)",
-      [name, email, hashPassword(password), "terms-2026-12", sha256(code)],
+      "SELECT * FROM inv.auth_register_owner_direct($1, $2, $3, $4)",
+      [name, email, hashPassword(password), "terms-2026-12"],
     );
     if (!principal?.principal_id || principal.conflict) {
       await client.query("ROLLBACK");
       return NextResponse.json(registrationResponse, { status: 201 });
     }
-    if (!localDirect && delivery?.mode === "email") {
-      if (!await sendVerificationEmail(delivery, email, code)) {
-        await client.query("ROLLBACK");
-        return verificationDeliveryUnavailable();
-      }
-      await client.query("COMMIT");
-      return NextResponse.json(registrationResponse, { status: 201 });
-    }
     const principalId = principal.principal_id;
-    const verified = await client.query<{ verified: boolean }>(
-      "SELECT inv.auth_verify_email($1, $2) AS verified", [principalId, sha256(code)],
-    );
-    if (!verified.rows[0]?.verified) throw new Error("Local account verification failed");
     const token = createSecretToken();
     await client.query("SELECT inv.auth_create_session($1, $2, 14)", [principalId, sha256(token)]);
     await client.query("COMMIT");
