@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export function GET() {
   return NextResponse.json({
-    status: "ok",
+    status: "ok1",
     service: "ms-inventory-web",
     timestamp: new Date().toISOString(),
   });
