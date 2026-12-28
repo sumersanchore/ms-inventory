@@ -67,25 +67,25 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   : Info;
           const border =
             item.tone === "success"
-              ? "border-[#A7F3D0] bg-[#FFFFFF] text-[#0F172A]"
+              ? "border-[#C5D6E6] bg-[#FFFFFF] text-[#141517]"
               : item.tone === "error"
-                ? "border-[#FECACA] bg-[#FFFFFF] text-[#0F172A]"
+                ? "border-[#F0C9C6] bg-[#FFFFFF] text-[#141517]"
                 : item.tone === "warning"
-                  ? "border-[#FDE68A] bg-[#FFFFFF] text-[#0F172A]"
-                  : "border-[#BFDBFE] bg-[#FFFFFF] text-[#0F172A]";
+                  ? "border-[#E7D1AE] bg-[#FFFFFF] text-[#141517]"
+                  : "border-[#C5D6E6] bg-[#FFFFFF] text-[#141517]";
           const iconBox =
             item.tone === "success"
-              ? "bg-[#ECFDF5] text-[#11664D]"
+              ? "bg-[#EEF3F8] text-[#0F4C81]"
               : item.tone === "error"
-                ? "bg-[#FEF2F2] text-[#D32F2F]"
+                ? "bg-[#FDF2F1] text-[#B42318]"
                 : item.tone === "warning"
-                  ? "bg-[#FFFBEB] text-[#92400E]"
-                  : "bg-[#EFF6FF] text-[#0057A8]";
+                  ? "bg-[#FBF5EB] text-[#9A5B00]"
+                  : "bg-[#EEF3F8] text-[#0F4C81]";
           return (
             <div
               key={item.id}
               role={item.tone === "error" ? "alert" : "status"}
-              className={`animate-ds-pop pointer-events-auto flex items-start gap-3 rounded-[16px] border p-3.5 shadow-[var(--shadow-popover)] ${border}`}
+              className={`animate-ds-pop pointer-events-auto flex items-start gap-3 rounded-[6px] border p-3.5 shadow-[var(--shadow-popover)] ${border}`}
             >
               <span
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] ${iconBox}`}
@@ -93,9 +93,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
               </span>
               <div className="min-w-0 flex-1 pt-0.5">
-                <p className="text-[14px] font-bold leading-snug text-[#0F172A]">{item.title}</p>
+                <p className="text-[14px] font-bold leading-snug text-[#141517]">{item.title}</p>
                 {item.description ? (
-                  <p className="mt-0.5 text-[13px] font-medium text-[#64748B]">
+                  <p className="mt-0.5 text-[13px] font-medium text-[#5A5F66]">
                     {item.description}
                   </p>
                 ) : null}
@@ -104,7 +104,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => remove(item.id)}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] cursor-pointer"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] text-[#5A5F66] hover:bg-[#EFEFEC] hover:text-[#141517] cursor-pointer"
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>

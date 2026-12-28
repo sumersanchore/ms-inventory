@@ -25,7 +25,7 @@ const titles = [
 ];
 const paths = [
   "",
-  "items units taxonomy locations",
+  "items units taxonomy locations parties",
   "items parties locations",
   "items units",
   "taxonomy",
@@ -89,7 +89,7 @@ export function Catalog({ screen }: { screen: number }) {
     }
   };
   return (
-    <div className="min-w-0 space-y-5 text-[14px] text-[#1E293B]">
+    <div className="min-w-0 space-y-5 text-[14px] text-[#22252A]">
       <PageHeader
         screenId={"M" + String(screen).padStart(2, "0")}
         title={titles[screen]!}
@@ -103,7 +103,7 @@ export function Catalog({ screen }: { screen: number }) {
       {!online && (
         <p
           role="status"
-          className="rounded-[14px] border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-[14px] font-semibold text-[#92400E]"
+          className="rounded-[5px] border border-[#E7D1AE] bg-[#FBF5EB] px-4 py-3 text-[14px] font-semibold text-[#9A5B00]"
         >
           {queue
             ? "Only new records can be queued on an enrolled device."
@@ -113,7 +113,7 @@ export function Catalog({ screen }: { screen: number }) {
       {(loadError || localFail || form.error) && (
         <p
           role="alert"
-          className="rounded-[14px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[14px] font-semibold text-[#B71C1C]"
+          className="rounded-[5px] border border-[#F0C9C6] bg-[#FDF2F1] px-4 py-3 text-[14px] font-semibold text-[#911C13]"
         >
           {localFail || form.error || loadError}
         </p>
@@ -122,7 +122,7 @@ export function Catalog({ screen }: { screen: number }) {
         <div className="space-y-3">
           <p
             role="status"
-            className="rounded-[14px] border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-[14px] font-bold text-[#11664D]"
+            className="rounded-[5px] border border-[#C5D6E6] bg-[#EEF3F8] px-4 py-2.5 text-[14px] font-bold text-[#0F4C81]"
           >
             Saved on server
           </p>
@@ -132,7 +132,7 @@ export function Catalog({ screen }: { screen: number }) {
       {queued && (
         <p
           role="status"
-          className="rounded-[14px] border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-[14px] font-bold text-[#92400E]"
+          className="rounded-[5px] border border-[#E7D1AE] bg-[#FBF5EB] px-4 py-3 text-[14px] font-bold text-[#9A5B00]"
         >
           Saved locally · Awaiting confirmation
         </p>

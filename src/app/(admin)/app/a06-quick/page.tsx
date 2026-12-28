@@ -168,7 +168,7 @@ export default function QuickEntryPage() {
       />
 
       {!online && (
-        <div className="flex items-center gap-2.5 rounded-[16px] border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-[14px] font-semibold text-[#92400E]">
+        <div className="flex items-center gap-2.5 rounded-[6px] border border-[#E7D1AE] bg-[#FBF5EB] px-4 py-3 text-[14px] font-semibold text-[#9A5B00]">
           <WifiOff className="h-4 w-4 shrink-0" strokeWidth={1.75} />
           Reconnect to post receipts or issues.
         </div>
@@ -176,10 +176,10 @@ export default function QuickEntryPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { key: "other_in", title: "Other Receipt", desc: "Non-trade in (I03)" },
-          { key: "consume", title: "Internal Issue", desc: "Consume stock (I04)" },
-          { key: "supplier", title: "Supplier GRN", desc: "Purchase path (P02)" },
-          { key: "sell", title: "Sell Now", desc: "Sales invoice (S06)" },
+          { key: "other_in", title: "Other Receipt", desc: "Non-trade stock in" },
+          { key: "consume", title: "Internal Issue", desc: "Use or consume stock" },
+          { key: "supplier", title: "Supplier Receipt", desc: "Purchase delivery" },
+          { key: "sell", title: "Sell Now", desc: "Quick sales invoice" },
         ].map((p) => {
           const active = purpose === p.key;
           return (
@@ -187,61 +187,61 @@ export default function QuickEntryPage() {
               key={p.key}
               type="button"
               onClick={() => setPurpose(p.key as typeof purpose)}
-              className={`rounded-[16px] border p-4 text-left transition-all duration-150 cursor-pointer ${
+              className={`rounded-[6px] border p-4 text-left transition-all duration-150 cursor-pointer ${
                 active
-                  ? "border-[#0057A8] bg-[#EFF6FF] shadow-[0_0_0_1px_#0057A8]"
-                  : "border-[#E2E8F0] bg-[#FFFFFF] shadow-[var(--shadow-card)] hover:border-[#CBD5E1]"
+                  ? "border-[#0F4C81] bg-[#EEF3F8] shadow-[0_0_0_1px_#0F4C81]"
+                  : "border-[#E2E2DD] bg-[#FFFFFF] hover:border-[#C9C9C2]"
               }`}
             >
-              <p className={`text-[14px] font-bold ${active ? "text-[#0057A8]" : "text-[#0F172A]"}`}>
+              <p className={`text-[14px] font-bold ${active ? "text-[#0F4C81]" : "text-[#141517]"}`}>
                 {p.title}
               </p>
-              <p className="mt-0.5 text-[12px] font-medium text-[#64748B]">{p.desc}</p>
+              <p className="mt-0.5 text-[12px] font-medium text-[#5A5F66]">{p.desc}</p>
             </button>
           );
         })}
       </div>
 
       {purpose === "supplier" ? (
-        <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-card)]">
-          <h2 className="type-subheading">Supplier deliveries use GRN (P02)</h2>
-          <p className="mt-1.5 text-[14px] font-medium text-[#64748B]">
+        <div className="rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-6">
+          <h2 className="type-subheading">Receive supplier deliveries</h2>
+          <p className="mt-1.5 text-[14px] font-medium text-[#5A5F66]">
             Keep supplier challans, inspection hold splits, and payable bills linked properly without
             double-counting stock.
           </p>
           <Link
             href="/app/p02-receive"
-            className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097]"
+            className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63]"
           >
-            Open Goods Receipt (P02) <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+            Open Receive Goods <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
           </Link>
         </div>
       ) : purpose === "sell" ? (
-        <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-card)]">
-          <h2 className="type-subheading">Direct sales use Sell Now / Invoice (S06)</h2>
-          <p className="mt-1.5 text-[14px] font-medium text-[#64748B]">
-            Online Sell Now writes dispatch and tax invoice atomically in one transaction. When
-            offline, queue a Dispatch (S05) draft first.
+        <div className="rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-6">
+          <h2 className="type-subheading">Direct sales &amp; invoicing</h2>
+          <p className="mt-1.5 text-[14px] font-medium text-[#5A5F66]">
+            Sell Now updates stock and creates the invoice in one step. When offline, save a
+            dispatch challan first.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               href="/app/s06-invoice"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63]"
             >
-              Open Sell Now / Invoice (S06)
+              Open Invoices / Sell Now
             </Link>
             <Link
               href="/app/s05-dispatch"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-5 text-[14px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-5 text-[14px] font-semibold text-[#22252A] hover:bg-[#FAFAF8]"
             >
-              Offline Dispatch (S05)
+              Dispatch Challan
             </Link>
           </div>
         </div>
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-card)]"
+          className="space-y-5 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="type-subheading">
@@ -253,10 +253,10 @@ export default function QuickEntryPage() {
           </div>
 
           {items.length === 0 ? (
-            <p className="rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-[14px] font-medium text-[#64748B]">
+            <p className="rounded-[5px] border border-[#E2E2DD] bg-[#FAFAF8] p-4 text-[14px] font-medium text-[#5A5F66]">
               No items exist yet.{" "}
-              <Link href="/app/m01-item" className="font-bold text-[#0057A8] underline">
-                Create your first item (M01)
+              <Link href="/app/m01-item" className="font-bold text-[#0F4C81] underline">
+                Create your first item
               </Link>{" "}
               first.
             </p>
@@ -305,7 +305,7 @@ export default function QuickEntryPage() {
             <button
               type="submit"
               disabled={busy || !itemId}
-              className="min-h-[46px] rounded-[12px] bg-[#0057A8] px-6 text-[15px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] disabled:opacity-50 cursor-pointer"
+              className="min-h-[46px] rounded-[5px] bg-[#0F4C81] px-6 text-[15px] font-semibold text-white hover:bg-[#0B3A63] disabled:opacity-50 cursor-pointer"
             >
               {busy ? "Posting..." : online ? "Review & post" : "Save on device"}
             </button>
@@ -315,12 +315,12 @@ export default function QuickEntryPage() {
 
       {result && (
         <div
-          className={`flex items-start gap-3 rounded-[16px] border p-4 text-[14px] ${
+          className={`flex items-start gap-3 rounded-[6px] border p-4 text-[14px] ${
             result.status === "applied"
-              ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#11664D]"
+              ? "border-[#C5D6E6] bg-[#EEF3F8] text-[#0F4C81]"
               : result.status === "queued"
-                ? "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
-                : "border-[#FECACA] bg-[#FEF2F2] text-[#B71C1C]"
+                ? "border-[#E7D1AE] bg-[#FBF5EB] text-[#9A5B00]"
+                : "border-[#F0C9C6] bg-[#FDF2F1] text-[#911C13]"
           }`}
         >
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} />
@@ -332,7 +332,7 @@ export default function QuickEntryPage() {
                   ? `Saved on device: ${result.number}`
                   : "Rejected / Conflict"}
             </p>
-            {result.message ? <p className="mt-0.5 font-medium text-[#1E293B]">{result.message}</p> : null}
+            {result.message ? <p className="mt-0.5 font-medium text-[#22252A]">{result.message}</p> : null}
           </div>
         </div>
       )}

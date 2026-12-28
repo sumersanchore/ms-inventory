@@ -4,22 +4,22 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[12px] font-semibold cursor-pointer transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0057A8] disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[5px] font-semibold cursor-pointer transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F4C81] disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         primary:
-          "bg-[#0057A8] text-white shadow-[0_1px_2px_rgba(0,87,168,0.18),0_4px_12px_-4px_rgba(0,87,168,0.28)] hover:bg-[#005097] active:scale-[0.99]",
+          "bg-[#0F4C81] text-white shadow-[0_1px_2px_rgba(0,87,168,0.18),0_4px_12px_-4px_rgba(0,87,168,0.28)] hover:bg-[#0B3A63] active:scale-[0.99]",
         cta:
-          "bg-[#D32F2F] text-white shadow-[0_1px_2px_rgba(211,47,47,0.18),0_4px_12px_-4px_rgba(211,47,47,0.28)] hover:bg-[#B71C1C] active:scale-[0.99]",
+          "bg-[#B42318] text-white shadow-[0_1px_2px_rgba(211,47,47,0.18),0_4px_12px_-4px_rgba(211,47,47,0.28)] hover:bg-[#911C13] active:scale-[0.99]",
         secondary:
-          "border border-[#E2E8F0] bg-[#FFFFFF] text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-[#F8FAFC] hover:border-[#CBD5E1]",
+          "border border-[#E2E2DD] bg-[#FFFFFF] text-[#22252A] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-[#FAFAF8] hover:border-[#C9C9C2]",
         soft:
-          "bg-[#EFF6FF] text-[#0057A8] border border-[#BFDBFE]/60 hover:bg-[#DBEAFE]",
+          "bg-[#EEF3F8] text-[#0F4C81] border border-[#C5D6E6]/60 hover:bg-[#DCE6F0]",
         ghost:
-          "text-[#1E293B] hover:bg-[#F1F5F9] hover:text-[#0F172A]",
+          "text-[#22252A] hover:bg-[#EFEFEC] hover:text-[#141517]",
         danger:
-          "bg-[#D32F2F] text-white shadow-[0_1px_2px_rgba(211,47,47,0.18)] hover:bg-[#B71C1C] active:scale-[0.99]",
+          "bg-[#B42318] text-white shadow-[0_1px_2px_rgba(211,47,47,0.18)] hover:bg-[#911C13] active:scale-[0.99]",
       },
       size: {
         sm: "min-h-[40px] px-3.5 text-[13px]",

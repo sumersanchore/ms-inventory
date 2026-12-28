@@ -768,7 +768,7 @@ function EmployeesView({ data, send }: Props) {
           <h2 className="text-base font-semibold">
             {editing ? `Edit ${editing.name}` : "New employee record"}
           </h2>
-          <span className="text-xs text-[#64748B]">Record only · no login</span>
+          <span className="text-xs text-[#5A5F66]">Record only · no login</span>
         </div>
         <div className={grid}>
           <Field k="code" label="Employee ID" initial={editing?.code} />
@@ -790,7 +790,7 @@ function EmployeesView({ data, send }: Props) {
               Cancel
             </button>
           ) : null}
-          <Link href="/app/t03-checkin" className="text-xs text-[#0057A8] underline">
+          <Link href="/app/t03-checkin" className="text-xs text-[#0F4C81] underline">
             Tool return & check-in (T03)
           </Link>
         </div>

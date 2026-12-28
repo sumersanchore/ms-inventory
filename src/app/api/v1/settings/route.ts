@@ -40,7 +40,25 @@ export async function GET(req: NextRequest) {
 
 const schema = z.discriminatedUnion("section", [
   z.strictObject({ section: z.literal("rule"), name: z.string().min(2), kind: z.enum(["low_stock", "overdue_po", "overdue_tool", "pending_job_work", "sync_conflict", "expiry_soon", "draft_po"]), channel: z.enum(["in_app", "email", "webhook"]).default("in_app"), target: z.string().optional(), isAutomation: z.boolean().default(false) }),
-  z.strictObject({ section: z.literal("tax"), legalName: z.string().min(2), taxStatus: z.enum(["unregistered", "registered", "composition"]), gstin: z.string().optional(), fiscalStart: z.string().default("04-01"), stateCode: z.string().max(2).optional() }),
+  z.strictObject({
+    section: z.literal("tax"),
+    legalName: z.string().min(2),
+    tradeName: z.string().max(160).optional(),
+    taxStatus: z.enum(["unregistered", "registered", "composition"]),
+    gstin: z.string().max(15).optional(),
+    fiscalStart: z.string().default("04-01"),
+    stateCode: z.string().max(2).optional(),
+    address: z.string().max(300).optional(),
+    pinCode: z.string().max(10).optional(),
+    phone: z.string().max(30).optional(),
+    email: z.string().max(120).optional(),
+    bankName: z.string().max(100).optional(),
+    bankAccountNo: z.string().max(40).optional(),
+    bankIfsc: z.string().max(20).optional(),
+    bankBranch: z.string().max(100).optional(),
+    upiId: z.string().max(80).optional(),
+    invoiceTerms: z.string().max(600).optional(),
+  }),
   z.strictObject({ section: z.literal("series"), docKind: z.string().min(2), prefix: z.string().min(1).max(16).transform((v) => v.toUpperCase()), padding: z.coerce.number().int().min(1).max(10).default(4) }),
   z.strictObject({ section: z.literal("inventory"), lockThrough: z.string().optional().nullable(), enabledModules: z.array(z.enum(["production", "job_work", "tools"])) }),
   z.strictObject({ section: z.literal("ticket"), subject: z.string().min(3).max(160), category: z.string().default("general"), priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"), message: z.string().min(3).max(2000) }),
@@ -68,9 +86,42 @@ export async function POST(req: NextRequest) {
       }
       if (d.section === "tax") {
         await client.query("UPDATE inv.company SET legal_name = $2, version = version + 1 WHERE id = $1", [auth.session.companyId, d.legalName]);
+        const billingPrefs = {
+          bankName: d.bankName?.trim() || "",
+          bankAccountNo: d.bankAccountNo?.trim() || "",
+          bankIfsc: d.bankIfsc?.trim().toUpperCase() || "",
+          bankBranch: d.bankBranch?.trim() || "",
+          upiId: d.upiId?.trim() || "",
+          invoiceTerms: d.invoiceTerms?.trim() || "",
+        };
         await client.query(
-          "UPDATE inv.company_settings SET tax_status = $2, gstin = $3, fiscal_start = $4, state_code = coalesce($5, state_code), version = version + 1, updated_at = now() WHERE company_id = $1",
-          [auth.session.companyId, d.taxStatus, d.gstin ? d.gstin.toUpperCase() : null, d.fiscalStart, d.stateCode ?? null],
+          `UPDATE inv.company_settings
+           SET trade_name = coalesce($2, trade_name),
+               tax_status = $3,
+               gstin = $4,
+               fiscal_start = $5,
+               state_code = coalesce($6, state_code),
+               address = coalesce($7, address),
+               pin_code = coalesce($8, pin_code),
+               phone = coalesce($9, phone),
+               email = coalesce($10, email),
+               preferences = coalesce(preferences, '{}'::jsonb) || $11::jsonb,
+               version = version + 1,
+               updated_at = now()
+           WHERE company_id = $1`,
+          [
+            auth.session.companyId,
+            d.tradeName?.trim() || null,
+            d.taxStatus,
+            d.gstin ? d.gstin.toUpperCase() : null,
+            d.fiscalStart,
+            d.stateCode?.trim() || null,
+            d.address?.trim() || null,
+            d.pinCode?.trim() || null,
+            d.phone?.trim() || null,
+            d.email?.trim() || null,
+            JSON.stringify({ billing: billingPrefs }),
+          ],
         );
         return { saved: true };
       }

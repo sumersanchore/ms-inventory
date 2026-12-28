@@ -259,18 +259,18 @@ export function SetupGuideModal({
 
   return (
     <div
-      className="animate-ds-fade fixed inset-0 z-[80] flex items-center justify-center bg-[#0F172A]/50 p-3 backdrop-blur-[2px] sm:p-6"
+      className="animate-ds-fade fixed inset-0 z-[80] flex items-center justify-center bg-[#141517]/50 p-3 backdrop-blur-[2px] sm:p-6"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Step-by-step setup guide"
-        className="animate-ds-pop flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[24px] border border-[#E2E8F0] bg-[#FFFFFF] shadow-[var(--shadow-popover)] sm:rounded-[28px]"
+        className="animate-ds-pop flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[8px] border border-[#E2E2DD] bg-[#FFFFFF] shadow-[var(--shadow-popover)] sm:rounded-[8px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="shrink-0 border-b border-[#E2E8F0] bg-[#FFFFFF] px-5 py-4 sm:px-7 sm:py-5">
+        <div className="shrink-0 border-b border-[#E2E2DD] bg-[#FFFFFF] px-5 py-4 sm:px-7 sm:py-5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <IconBadge tone="blue" size="md">
@@ -278,14 +278,14 @@ export function SetupGuideModal({
               </IconBadge>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-[19px] font-extrabold tracking-[-0.04em] text-[#0F172A] sm:text-[22px]">
+                  <h2 className="text-[19px] font-extrabold tracking-[-0.04em] text-[#141517] sm:text-[22px]">
                     Step-by-step setup guide
                   </h2>
                   <StatusPill tone={completedCount === tasks.length && tasks.length > 0 ? "success" : "primary"}>
                     {completedCount}/{tasks.length} done ({percent}%)
                   </StatusPill>
                 </div>
-                <p className="mt-0.5 text-[13px] font-medium text-[#64748B]">
+                <p className="mt-0.5 text-[13px] font-medium text-[#5A5F66]">
                   Follow each step in order to prepare your workspace for live stock entries.
                 </p>
               </div>
@@ -294,36 +294,36 @@ export function SetupGuideModal({
               type="button"
               onClick={onClose}
               aria-label="Close setup guide"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] cursor-pointer"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px] text-[#5A5F66] hover:bg-[#EFEFEC] hover:text-[#141517] cursor-pointer"
             >
               <X className="h-5 w-5" strokeWidth={1.75} />
             </button>
           </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#F1F5F9]">
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#EFEFEC]">
             <div
-              className="h-full rounded-full bg-[#11664D] transition-all duration-300"
+              className="h-full rounded-full bg-[#0F4C81] transition-all duration-300"
               style={{ width: `${percent}%` }}
             />
           </div>
         </div>
 
         {/* Modal Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-[#FAFAF8] p-4 sm:p-6">
           {loading ? (
-            <div className="space-y-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-6">
+            <div className="space-y-3 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-6">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-12 animate-pulse rounded-[12px] bg-[#F1F5F9]" />
+                <div key={i} className="h-12 animate-pulse rounded-[5px] bg-[#EFEFEC]" />
               ))}
             </div>
           ) : error ? (
             <div
               role="alert"
-              className="rounded-[18px] border border-[#FECACA] bg-[#FEF2F2] p-5 text-[14px] font-semibold text-[#B71C1C]"
+              className="rounded-[6px] border border-[#F0C9C6] bg-[#FDF2F1] p-5 text-[14px] font-semibold text-[#911C13]"
             >
               {error}
             </div>
           ) : tasks.length === 0 ? (
-            <p className="rounded-[18px] border border-dashed border-[#CBD5E1] bg-[#FFFFFF] p-8 text-center text-[14px] font-medium text-[#64748B]">
+            <p className="rounded-[6px] border border-dashed border-[#C9C9C2] bg-[#FFFFFF] p-8 text-center text-[14px] font-medium text-[#5A5F66]">
               No setup steps found.
             </p>
           ) : (
@@ -339,21 +339,21 @@ export function SetupGuideModal({
                         key={task.key}
                         type="button"
                         onClick={() => setActiveIndex(idx)}
-                        className={`flex shrink-0 items-center gap-3 rounded-[14px] border p-3 text-left transition-all cursor-pointer md:w-full ${
+                        className={`flex shrink-0 items-center gap-3 rounded-[5px] border p-3 text-left transition-all cursor-pointer md:w-full ${
                           active
-                            ? "border-[#0057A8] bg-[#EFF6FF] shadow-[0_0_0_1px_rgba(0,87,168,0.18)]"
-                            : "border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
+                            ? "border-[#0F4C81] bg-[#EEF3F8] shadow-[0_0_0_1px_rgba(0,87,168,0.18)]"
+                            : "border-[#E2E2DD] bg-[#FFFFFF] hover:border-[#C9C9C2] hover:bg-[#FAFAF8]"
                         }`}
                       >
                         <span
                           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${
                             task.done
-                              ? "bg-[#ECFDF5] text-[#11664D] ring-1 ring-[#A7F3D0]"
+                              ? "bg-[#EEF3F8] text-[#0F4C81] ring-1 ring-[#C5D6E6]"
                               : active
-                                ? "bg-[#0057A8] text-white"
+                                ? "bg-[#0F4C81] text-white"
                                 : task.skipped
-                                  ? "bg-[#FFFBEB] text-[#92400E] ring-1 ring-[#FDE68A]"
-                                  : "bg-[#F1F5F9] text-[#475569]"
+                                  ? "bg-[#FBF5EB] text-[#9A5B00] ring-1 ring-[#E7D1AE]"
+                                  : "bg-[#EFEFEC] text-[#4B5057]"
                           }`}
                         >
                           {task.done ? (
@@ -366,15 +366,15 @@ export function SetupGuideModal({
                           <p
                             className={`truncate text-[13px] font-bold ${
                               active
-                                ? "text-[#0057A8]"
+                                ? "text-[#0F4C81]"
                                 : task.done
-                                  ? "text-[#11664D]"
-                                  : "text-[#0F172A]"
+                                  ? "text-[#0F4C81]"
+                                  : "text-[#141517]"
                             }`}
                           >
                             {stepMeta?.shortTitle ?? task.label}
                           </p>
-                          <p className="hidden text-[11px] font-semibold text-[#64748B] md:block">
+                          <p className="hidden text-[11px] font-semibold text-[#5A5F66] md:block">
                             {task.done
                               ? "Completed"
                               : task.skipped
@@ -394,7 +394,7 @@ export function SetupGuideModal({
               {/* Active Step Detail Card */}
               {activeTask && (
                 <div className="min-w-0 md:col-span-7">
-                  <div className="flex h-full min-w-0 flex-col justify-between rounded-[20px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)] sm:p-6">
+                  <div className="flex h-full min-w-0 flex-col justify-between rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-4 sm:p-6">
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
@@ -402,11 +402,11 @@ export function SetupGuideModal({
                             <StepIcon className="h-5 w-5" strokeWidth={1.75} />
                           </IconBadge>
                           <div>
-                            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A5F66]">
                               Step {safeIdx + 1} of {tasks.length}
                               {meta ? ` · ${meta.screenId}` : ""}
                             </p>
-                            <h3 className="text-[18px] font-bold tracking-[-0.03em] text-[#0F172A]">
+                            <h3 className="text-[18px] font-bold tracking-[-0.03em] text-[#141517]">
                               {activeTask.label}
                             </h3>
                           </div>
@@ -434,7 +434,7 @@ export function SetupGuideModal({
 
                       {meta && (
                         <>
-                          <p className="mt-4 text-[14px] font-medium leading-relaxed text-[#475569]">
+                          <p className="mt-4 text-[14px] font-medium leading-relaxed text-[#4B5057]">
                             {meta.summary}
                           </p>
 
@@ -442,9 +442,9 @@ export function SetupGuideModal({
                             {meta.steps.map((instruction, i) => (
                               <li
                                 key={i}
-                                className="flex items-start gap-3 rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[13px] font-medium leading-relaxed text-[#1E293B]"
+                                className="flex items-start gap-3 rounded-[5px] border border-[#E2E2DD] bg-[#FAFAF8] p-3 text-[13px] font-medium leading-relaxed text-[#22252A]"
                               >
-                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[11px] font-extrabold text-[#0057A8]">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EEF3F8] text-[11px] font-extrabold text-[#0F4C81]">
                                   {i + 1}
                                 </span>
                                 <span>{instruction}</span>
@@ -452,18 +452,18 @@ export function SetupGuideModal({
                             ))}
                           </ol>
 
-                          <p className="mt-4 rounded-[12px] border border-[#BFDBFE]/70 bg-[#EFF6FF] px-3.5 py-2.5 text-[13px] font-medium text-[#0057A8]">
+                          <p className="mt-4 rounded-[5px] border border-[#C5D6E6]/70 bg-[#EEF3F8] px-3.5 py-2.5 text-[13px] font-medium text-[#0F4C81]">
                             <strong>Tip:</strong> {meta.tip}
                           </p>
                         </>
                       )}
                     </div>
 
-                    <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-[#E2E8F0] pt-4">
+                    <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-[#E2E2DD] pt-4">
                       <Link
                         href={activeTask.href}
                         onClick={onClose}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097]"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63]"
                       >
                         {activeTask.done ? "Review step" : meta?.ctaLabel ?? "Open step"}
                         <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
@@ -473,7 +473,7 @@ export function SetupGuideModal({
                           type="button"
                           disabled={saving}
                           onClick={() => void handleSkip(activeTask)}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] disabled:opacity-50 cursor-pointer"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#5A5F66] hover:bg-[#FAFAF8] hover:text-[#141517] disabled:opacity-50 cursor-pointer"
                         >
                           <SkipForward className="h-4 w-4" strokeWidth={1.75} />
                           {activeTask.skipped ? "Restore step" : "Skip for now"}
@@ -488,19 +488,19 @@ export function SetupGuideModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#FFFFFF] px-5 py-4 sm:px-7">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E2E2DD] bg-[#FFFFFF] px-5 py-4 sm:px-7">
           <button
             type="button"
             disabled={safeIdx === 0 || tasks.length === 0}
             onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#22252A] hover:bg-[#FAFAF8] disabled:opacity-40 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
             Previous
           </button>
 
-          <span className="hidden items-center gap-1.5 text-[13px] font-bold text-[#64748B] sm:inline-flex">
-            <Circle className="h-2.5 w-2.5 fill-[#0057A8] text-[#0057A8]" />
+          <span className="hidden items-center gap-1.5 text-[13px] font-bold text-[#5A5F66] sm:inline-flex">
+            <Circle className="h-2.5 w-2.5 fill-[#0F4C81] text-[#0F4C81]" />
             Step {tasks.length ? safeIdx + 1 : 0} of {tasks.length}
           </span>
 
@@ -508,7 +508,7 @@ export function SetupGuideModal({
             <button
               type="button"
               onClick={() => setActiveIndex((i) => Math.min(tasks.length - 1, i + 1))}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer"
             >
               Next step
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
@@ -517,7 +517,7 @@ export function SetupGuideModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] bg-[#11664D] px-5 text-[14px] font-semibold text-white hover:opacity-95 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:opacity-95 cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
               Done

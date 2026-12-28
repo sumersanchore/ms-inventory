@@ -57,12 +57,12 @@ export const today = () =>
 export const money = (s?: string) =>
   s == null ? "—" : "₹" + new Decimal(s).toFixed(2).replace(/\B(?=(\d{2})*\d{3}\.)/g, ",");
 export const input =
-  "mt-1.5 block w-full min-w-0 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-[14px] sm:text-[15px] font-medium text-[#1E293B] h-11 focus:border-[#0057A8] focus:outline-none focus:ring-4 focus:ring-[#0057A8]/12 disabled:bg-[#F8FAFC] disabled:text-[#64748B]";
+  "mt-1.5 block w-full min-w-0 rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-3.5 text-[14px] sm:text-[15px] font-medium text-[#22252A] h-11 focus:border-[#0F4C81] focus:outline-none focus:ring-4 focus:ring-[#0F4C81]/12 disabled:bg-[#FAFAF8] disabled:text-[#5A5F66]";
 export const panel =
-  "rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-4 min-w-0";
+  "rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 space-y-4 min-w-0";
 export const grid = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 export const button =
-  "inline-flex items-center justify-center min-h-[44px] rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] disabled:opacity-50 cursor-pointer";
+  "inline-flex items-center justify-center min-h-[44px] rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#22252A] shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:bg-[#FAFAF8] hover:border-[#C9C9C2] disabled:opacity-50 cursor-pointer";
 export function Primary({
   children,
   disabled = false,
@@ -73,7 +73,7 @@ export function Primary({
   return (
     <button
       disabled={disabled}
-      className="inline-flex items-center justify-center min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] disabled:opacity-50 cursor-pointer"
+      className="inline-flex items-center justify-center min-h-[44px] rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] disabled:opacity-50 cursor-pointer"
     >
       {children}
     </button>
@@ -127,7 +127,7 @@ export function Field({
           onChange={(e) => filter(e.target.value)}
         />
       )}
-      <label className="block min-w-0 text-[13px] font-bold text-[#0F172A]">
+      <label className="block min-w-0 text-[13px] font-bold text-[#141517]">
         {label}
         {!optional && " *"}
         {options ? (
@@ -176,7 +176,7 @@ export function Toggle({
   on?: (v: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-[44px] items-center gap-2.5 text-[14px] font-medium text-[#1E293B] cursor-pointer">
+    <label className="flex min-h-[44px] items-center gap-2.5 text-[14px] font-medium text-[#22252A] cursor-pointer">
       <input
         type="checkbox"
         name={k}
@@ -208,10 +208,10 @@ export function Register({
   return (
     <section className={panel}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <strong className="text-[16px] font-bold tracking-[-0.02em] text-[#0F172A]">
+        <strong className="text-[16px] font-bold tracking-[-0.02em] text-[#141517]">
           Records ({visible.length})
         </strong>
-        <label className="w-full text-[13px] font-bold text-[#0F172A] sm:w-72">
+        <label className="w-full text-[13px] font-bold text-[#141517] sm:w-72">
           Search records
           <input
             className={input}
@@ -222,21 +222,21 @@ export function Register({
         </label>
       </div>
       {!visible.length && (
-        <p className="rounded-[14px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-[14px] font-medium text-[#64748B]">
+        <p className="rounded-[5px] border border-dashed border-[#C9C9C2] bg-[#FAFAF8] p-6 text-center text-[14px] font-medium text-[#5A5F66]">
           {rows.length ? "No matches. Try another search." : "No records yet."}
         </p>
       )}
       {visible.map((r, i) => (
         <div
           key={r.id || i}
-          className="flex flex-wrap items-center gap-4 border-t border-[#E2E8F0] pt-4 tabular-nums"
+          className="flex flex-wrap items-center gap-4 border-t border-[#E2E2DD] pt-4 tabular-nums"
         >
           {Object.entries(columns).map(([k, label]) => (
             <div key={k} className="min-w-24 flex-1 break-words">
-              <div className="text-[12px] font-bold uppercase tracking-[0.03em] text-[#64748B]">
+              <div className="text-[12px] font-bold uppercase tracking-[0.03em] text-[#5A5F66]">
                 {label}
               </div>
-              <span className="text-[14px] font-medium text-[#1E293B]">
+              <span className="text-[14px] font-medium text-[#22252A]">
                 {String(r[k] ?? "—")}
               </span>
             </div>
@@ -262,7 +262,7 @@ export function Register({
 export function Summary({ result }: { result: Result }) {
   return (
     <section
-      className="rounded-[16px] border border-[#A7F3D0] bg-[#ECFDF5] p-5 text-[14px] font-medium text-[#11664D] space-y-1.5"
+      className="rounded-[6px] border border-[#C5D6E6] bg-[#EEF3F8] p-5 text-[14px] font-medium text-[#0F4C81] space-y-1.5"
       role="status"
     >
       {result.batchId && (

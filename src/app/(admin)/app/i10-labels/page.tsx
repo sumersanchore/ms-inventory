@@ -70,36 +70,36 @@ export default function LabelsScannerPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer"
           >
             <Printer className="h-4 w-4" strokeWidth={1.75} /> Print labels
           </button>
         }
       />
 
-      <div className="space-y-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-card)] no-print">
+      <div className="space-y-4 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-6 no-print">
         <h2 className="type-subheading">Lookup barcode / QR</h2>
         <BarcodeScannerInput onScan={(c) => void handleScan(c)} />
         {scanResult && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-[14px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#C5D6E6] bg-[#EEF3F8] p-4 text-[14px]">
             <div>
-              <p className="font-bold text-[#0F172A]">
+              <p className="font-bold text-[#141517]">
                 {scanResult.name} ({scanResult.sku})
               </p>
-              <p className="font-semibold text-[#11664D] tabular-nums">
+              <p className="font-semibold text-[#0F4C81] tabular-nums">
                 On hand: {formatQtyDisplay(scanResult.owned_qty)} {scanResult.unit_symbol}
               </p>
             </div>
             <div className="flex gap-2">
               <Link
                 href="/app/a06-quick"
-                className="inline-flex min-h-[40px] items-center rounded-[12px] bg-[#0057A8] px-4 text-[13px] font-semibold text-white"
+                className="inline-flex min-h-[40px] items-center rounded-[5px] bg-[#0F4C81] px-4 text-[13px] font-semibold text-white"
               >
                 Quick entry
               </Link>
               <Link
                 href={`/app/i01-balances?q=${encodeURIComponent(scanResult.sku)}`}
-                className="inline-flex min-h-[40px] items-center rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[13px] font-semibold text-[#1E293B]"
+                className="inline-flex min-h-[40px] items-center rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-4 text-[13px] font-semibold text-[#22252A]"
               >
                 View stock
               </Link>
@@ -107,17 +107,17 @@ export default function LabelsScannerPage() {
           </div>
         )}
         {scanMissing && (
-          <div className="rounded-[16px] border border-[#FDE68A] bg-[#FFFBEB] p-4 text-[14px] font-medium text-[#92400E]">
+          <div className="rounded-[6px] border border-[#E7D1AE] bg-[#FBF5EB] p-4 text-[14px] font-medium text-[#9A5B00]">
             No item found for code <strong>{scanMissing}</strong>.{" "}
             <Link href="/app/m01-item" className="font-bold underline">
-              Create item (M01)
+              Create item
             </Link>
           </div>
         )}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-card)] no-print">
+        <div className="space-y-3 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-6 no-print">
           <h2 className="type-subheading">Select item for label</h2>
           <select
             aria-label="Select item for label"
@@ -133,14 +133,14 @@ export default function LabelsScannerPage() {
           </select>
         </div>
 
-        <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-card)]">
+        <div className="rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-6">
           {sel ? (
-            <div className="flex flex-col items-center gap-4 rounded-[16px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6">
+            <div className="flex flex-col items-center gap-4 rounded-[6px] border border-dashed border-[#C9C9C2] bg-[#FAFAF8] p-6">
               <div className="text-center">
-                <p className="text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">
+                <p className="text-[17px] font-bold tracking-[-0.02em] text-[#141517]">
                   {sel.name}
                 </p>
-                <p className="mt-0.5 font-mono text-[13px] font-semibold text-[#64748B]">
+                <p className="mt-0.5 font-mono text-[13px] font-semibold text-[#5A5F66]">
                   {sel.sku} · {sel.unit_symbol}
                 </p>
               </div>
@@ -148,7 +148,7 @@ export default function LabelsScannerPage() {
               <Code128Preview value={sel.code} />
             </div>
           ) : (
-            <p className="py-8 text-center text-[14px] font-medium text-[#64748B]">
+            <p className="py-8 text-center text-[14px] font-medium text-[#5A5F66]">
               Add an item in M01 to preview printable labels.
             </p>
           )}

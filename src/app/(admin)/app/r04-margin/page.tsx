@@ -22,7 +22,7 @@ export default function TradeReportPage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="R04" title="Trade & margin" subtitle="Sales invoices, purchase bills, credit notes, vendor credits, and expenses." offlineMode="Cached" />
-      <DataTable rows={rows} columns={columns} loading={loading} exportName="trade-report" emptyTitle="No trade documents posted yet" emptyDescription="Post sales invoices (S06) or purchase bills (P04) to analyze trade performance." />
+      <DataTable rows={rows} columns={columns} loading={loading} exportName="trade-report" emptyTitle="No trade documents posted yet" emptyDescription="Post sales invoices or purchase bills to analyze margins and totals." />
     </div>
   );
 }

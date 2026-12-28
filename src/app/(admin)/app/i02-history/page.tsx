@@ -47,7 +47,7 @@ export default function StockLedgerPage() {
   useScheduledLoad(load);
 
   const columns: ColumnDef<LedgerRow>[] = [
-    { key: "rev", header: "Rev/Leg", csvValue: (r) => `${r.rev}.${r.leg}`, render: (r) => <span className="font-mono text-[12px] text-[#64748B]">{r.rev}.{r.leg}</span> },
+    { key: "rev", header: "Rev/Leg", csvValue: (r) => `${r.rev}.${r.leg}`, render: (r) => <span className="font-mono text-[12px] text-[#5A5F66]">{r.rev}.{r.leg}</span> },
     { key: "date", header: "Date", csvValue: (r) => r.business_date, render: (r) => r.business_date },
     {
       key: "doc",
@@ -55,12 +55,12 @@ export default function StockLedgerPage() {
       csvValue: (r) => r.doc_number,
       render: (r) => (
         <div>
-          <p className="font-mono text-[12px] font-medium text-[#0057A8]">{r.doc_number}</p>
-          <p className="text-[11px] text-[#64748B]">{r.doc_kind.replaceAll("_", " ")}{r.reason ? ` · ${r.reason}` : ""}</p>
+          <p className="font-mono text-[12px] font-medium text-[#0F4C81]">{r.doc_number}</p>
+          <p className="text-[11px] text-[#5A5F66]">{r.doc_kind.replaceAll("_", " ")}{r.reason ? ` · ${r.reason}` : ""}</p>
         </div>
       ),
     },
-    { key: "item", header: "Item", csvValue: (r) => `${r.sku} ${r.item_name}`, render: (r) => <span className="font-medium">{r.item_name} <span className="font-mono text-[11px] text-[#64748B]">{r.sku}</span></span> },
+    { key: "item", header: "Item", csvValue: (r) => `${r.sku} ${r.item_name}`, render: (r) => <span className="font-medium">{r.item_name} <span className="font-mono text-[11px] text-[#5A5F66]">{r.sku}</span></span> },
     { key: "loc", header: "Location", csvValue: (r) => r.location_code, render: (r) => <StatusPill tone="neutral">{r.location_code} ({r.bucket})</StatusPill> },
     {
       key: "delta",
@@ -68,7 +68,7 @@ export default function StockLedgerPage() {
       align: "right",
       csvValue: (r) => r.delta,
       render: (r) => (
-        <span className={`font-semibold ${Number(r.delta) > 0 ? "text-[#11664D]" : "text-[#D32F2F]"}`}>
+        <span className={`font-semibold ${Number(r.delta) > 0 ? "text-[#0F4C81]" : "text-[#B42318]"}`}>
           {Number(r.delta) > 0 ? "+" : ""}{formatQtyDisplay(r.delta)} {r.unit_symbol}
         </span>
       ),

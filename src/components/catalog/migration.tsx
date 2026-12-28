@@ -80,7 +80,7 @@ function Import({ send }: Props) {
           }}
         />
         <a
-          className="inline-block text-[#0057A8] underline"
+          className="inline-block text-[#0F4C81] underline"
           href={"data:text/csv;charset=utf-8," + encodeURIComponent(templates[entity] + "\r\n")}
           download={entity + ".csv"}
         >
@@ -192,7 +192,7 @@ function Import({ send }: Props) {
             Import key
             <input
               required
-              className="block min-h-11 w-full rounded-[12px] border px-2"
+              className="block min-h-11 w-full rounded-[5px] border px-2"
               value={key}
               onChange={(e) => {
                 setKey(e.target.value);
@@ -241,7 +241,7 @@ function Import({ send }: Props) {
                       : ""}
                   {r.error && (
                     <>
-                      <p className="text-[#D32F2F]">{r.error}</p>
+                      <p className="text-[#B42318]">{r.error}</p>
                       <Toggle
                         k={"exclude" + r.row}
                         label="Exclude this row"

@@ -14,10 +14,10 @@ export default function WorkOutputCostingPage() {
   const [warehouses, setWarehouses] = useState<Opt[]>([]);
   const [runId, setRunId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
-  const [producedQty, setProducedQty] = useState("2");
-  const [labourCost, setLabourCost] = useState("100");
+  const [producedQty, setProducedQty] = useState("");
+  const [labourCost, setLabourCost] = useState("0");
   const [overheadCost, setOverheadCost] = useState("0");
-  const [scrapRecovery, setScrapRecovery] = useState("20");
+  const [scrapRecovery, setScrapRecovery] = useState("0");
 
   const load = useCallback(async () => {
     const [pr, br] = await Promise.all([fetch("/api/v1/production"), fetch("/api/v1/meta/bootstrap")]);
@@ -44,14 +44,14 @@ export default function WorkOutputCostingPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader screenId="W05" title="Output & actual costing" subtitle="Allocate WIP + labour + overhead − scrap recovery directly into finished goods valuation." offlineMode="Mixed" />
-      <form onSubmit={submit} className="grid gap-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-2">
+      <form onSubmit={submit} className="grid gap-4 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 sm:grid-cols-2">
         <select required value={runId} onChange={(e) => setRunId(e.target.value)} className="ds-control text-[14px]">{runs.map((r) => <option key={r.id} value={r.id}>{r.order_number} (WIP {formatInr(r.wip_balance)})</option>)}</select>
         <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="ds-control text-[14px]">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-        <div><label className="block text-[13px] font-bold text-[#0F172A]">Produced qty *</label><input required type="number" step="0.01" min="0.01" value={producedQty} onChange={(e) => setProducedQty(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
-        <div><label className="block text-[13px] font-bold text-[#0F172A]">Labour cost (₹)</label><input type="number" step="0.01" min="0" value={labourCost} onChange={(e) => setLabourCost(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
-        <div><label className="block text-[13px] font-bold text-[#0F172A]">Overhead cost (₹)</label><input type="number" step="0.01" min="0" value={overheadCost} onChange={(e) => setOverheadCost(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
-        <div><label className="block text-[13px] font-bold text-[#0F172A]">Scrap recovery (₹)</label><input type="number" step="0.01" min="0" value={scrapRecovery} onChange={(e) => setScrapRecovery(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
-        <div className="sm:col-span-2 flex justify-end"><button type="submit" disabled={!runId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Post output</button></div>
+        <div><label className="block text-[13px] font-bold text-[#141517]">Produced qty *</label><input required type="number" step="0.01" min="0.01" value={producedQty} onChange={(e) => setProducedQty(e.target.value)} placeholder="Enter qty" className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#141517]">Labour cost (₹)</label><input type="number" step="0.01" min="0" value={labourCost} onChange={(e) => setLabourCost(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#141517]">Overhead cost (₹)</label><input type="number" step="0.01" min="0" value={overheadCost} onChange={(e) => setOverheadCost(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#141517]">Scrap recovery (₹)</label><input type="number" step="0.01" min="0" value={scrapRecovery} onChange={(e) => setScrapRecovery(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div className="sm:col-span-2 flex justify-end"><button type="submit" disabled={!runId} className="min-h-[44px] rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer disabled:opacity-50">Post output</button></div>
       </form>
     </div>
   );

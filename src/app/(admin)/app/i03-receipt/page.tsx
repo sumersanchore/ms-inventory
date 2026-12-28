@@ -14,8 +14,8 @@ export default function OtherReceiptPage() {
   const [locations, setLocations] = useState<Opt[]>([]);
   const [itemId, setItemId] = useState("");
   const [locationId, setLocationId] = useState("");
-  const [qty, setQty] = useState("10");
-  const [unitCost, setUnitCost] = useState("60");
+  const [qty, setQty] = useState("");
+  const [unitCost, setUnitCost] = useState("");
   const [reason, setReason] = useState("Non-trade stock receipt");
   const [trackingCode, setTrackingCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -51,40 +51,40 @@ export default function OtherReceiptPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader screenId="I03" title="Other stock receipt" subtitle="Record non-purchase receipts (samples, found stock, customer-supplied material). Use P02 for supplier deliveries." offlineMode="Queue" />
-      <form onSubmit={submit} className="space-y-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)]">
+      <PageHeader screenId="I03" title="Other stock receipt" subtitle="Record non-purchase receipts (samples, found stock, customer material). Use Receive Goods for supplier deliveries." offlineMode="Queue" />
+      <form onSubmit={submit} className="space-y-4 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Item *</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Item *</label>
             <select required value={itemId} onChange={(e) => setItemId(e.target.value)} className="mt-1 ds-control w-full text-[14px]">
               {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.sku})</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Destination location *</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Destination location *</label>
             <select required value={locationId} onChange={(e) => setLocationId(e.target.value)} className="mt-1 ds-control w-full text-[14px]">
               {locations.map((l) => <option key={l.id} value={l.id}>{l.name ?? l.code}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Quantity *</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Quantity *</label>
             <input required type="number" step="0.000001" min="0.000001" value={qty} onChange={(e) => setQty(e.target.value)} className="mt-1 ds-control w-full text-[14px] tabular-nums" />
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Unit cost (₹) *</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Unit cost (₹) *</label>
             <input required type="number" step="0.01" min="0" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} className="mt-1 ds-control w-full text-[14px] tabular-nums" />
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Lot / Serial (if tracked)</label>
-            <input value={trackingCode} onChange={(e) => setTrackingCode(e.target.value)} className="mt-1 min-h-[44px] w-full rounded-[12px] border border-[#E2E8F0] px-3.5 font-mono text-[14px] font-medium" />
+            <label className="block text-[13px] font-bold text-[#141517]">Lot / Serial (if tracked)</label>
+            <input value={trackingCode} onChange={(e) => setTrackingCode(e.target.value)} className="mt-1 min-h-[44px] w-full rounded-[5px] border border-[#E2E2DD] px-3.5 font-mono text-[14px] font-medium" />
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Purpose / reason *</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Purpose / reason *</label>
             <input required value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 ds-control w-full text-[14px]" />
           </div>
         </div>
         <div className="flex justify-end">
-          <button type="submit" disabled={busy || !itemId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">
+          <button type="submit" disabled={busy || !itemId} className="min-h-[44px] rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer disabled:opacity-50">
             {busy ? "Posting..." : online ? "Post receipt" : "Save on device"}
           </button>
         </div>

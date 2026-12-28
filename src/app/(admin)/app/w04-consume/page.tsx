@@ -13,7 +13,7 @@ export default function WorkConsumePage() {
   const [items, setItems] = useState<Opt[]>([]);
   const [runId, setRunId] = useState("");
   const [itemId, setItemId] = useState("");
-  const [qty, setQty] = useState("10");
+  const [qty, setQty] = useState("");
 
   const load = useCallback(async () => {
     const [pr, br] = await Promise.all([fetch("/api/v1/production"), fetch("/api/v1/meta/bootstrap")]);
@@ -39,11 +39,11 @@ export default function WorkConsumePage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader screenId="W04" title="Material consumption" subtitle="Charge actual consumed quantities from job custody into Work in Progress (WIP)." offlineMode="Queue" />
-      <form onSubmit={submit} className="grid gap-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-2">
+      <form onSubmit={submit} className="grid gap-4 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 sm:grid-cols-2">
         <select required value={runId} onChange={(e) => setRunId(e.target.value)} className="ds-control text-[14px]">{runs.map((r) => <option key={r.id} value={r.id}>{r.order_number} · {r.output_name}</option>)}</select>
         <select required value={itemId} onChange={(e) => setItemId(e.target.value)} className="ds-control text-[14px]">{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
         <input required type="number" step="0.01" min="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Qty consumed" className="ds-control text-[14px]" />
-        <button type="submit" disabled={!runId || !itemId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Record consumption</button>
+        <button type="submit" disabled={!runId || !itemId} className="min-h-[44px] rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer disabled:opacity-50">Record consumption</button>
       </form>
     </div>
   );

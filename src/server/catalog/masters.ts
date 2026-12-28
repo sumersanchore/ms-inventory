@@ -33,6 +33,20 @@ export const item = z.strictObject({
   barcode: name.nullish(),
   image: link,
   drawing: link,
+  description: z.string().max(2000).nullish(),
+  hsnSac: z.string().trim().max(20).nullish(),
+  taxRate: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}(\.\d{1,2})?$/)
+    .refine((v) => Number(v) >= 0 && Number(v) <= 100, "Tax rate must be between 0 and 100")
+    .nullish(),
+  purchaseRate: amount.nullish(),
+  salesRate: amount.nullish(),
+  mrp: amount.nullish(),
+  preferredSupplierId: optionalId,
+  leadTimeDays: z.number().int().min(0).max(3650).nullish(),
+  minOrderQty: amount.nullish(),
   specs: z.record(name, z.string().max(500)).default({}),
   active: z.boolean().default(true),
 });
@@ -114,6 +128,12 @@ export async function saveItem(c: Context, d: z.infer<typeof item>, edit = false
       d.brandId,
       key,
     );
+  if (d.preferredSupplierId)
+    await one(
+      c,
+      "select id from inv.party where company_id=$1 and id=$2 and supplier and archived_at is null",
+      d.preferredSupplierId,
+    );
   const args = [co, key, d.sku, d.name, d.kind, d.baseUnitId, d.tracking, d.specs];
   if (edit) {
     const prev = await one(
@@ -161,9 +181,60 @@ export async function saveItem(c: Context, d: z.infer<typeof item>, edit = false
       "insert into inv.item(company_id,id,sku,name,kind,base_unit_id,tracking,specs) values($1,$2,$3,$4,$5,$6,$7,$8)",
       args,
     );
+  const hasDesc = d.description !== undefined;
+  const hasHsn = d.hsnSac !== undefined;
+  const hasTax = d.taxRate !== undefined;
+  const hasPurchase = d.purchaseRate !== undefined;
+  const hasSales = d.salesRate !== undefined;
+  const hasMrp = d.mrp !== undefined;
+  const hasSup = d.preferredSupplierId !== undefined;
+  const hasLead = d.leadTimeDays !== undefined;
+  const hasMoq = d.minOrderQty !== undefined;
   await db.query(
-    `insert into inv.item_profile(company_id,item_id,category_id,brand_id,dimensions) values($1,$2,$3,$4,$5) on conflict(company_id,item_id) do update set category_id=$3,brand_id=$4,dimensions=inv.item_profile.dimensions||$5,version=inv.item_profile.version+1`,
-    [co, key, d.categoryId, d.brandId, { image: d.image ?? null, drawing: d.drawing ?? null }],
+    `insert into inv.item_profile(
+       company_id,item_id,category_id,brand_id,dimensions,
+       description,hsn_sac,tax_rate,purchase_rate,sales_rate,mrp,
+       preferred_supplier_id,lead_time_days,min_order_qty
+     ) values($1,$2,$3,$4,$5,$6,$7,coalesce($8::numeric,18),$9::numeric,$10::numeric,$11::numeric,$12,$13::int,$14::numeric)
+     on conflict(company_id,item_id) do update set
+       category_id=$3,
+       brand_id=$4,
+       dimensions=inv.item_profile.dimensions||$5,
+       description=case when $15 then $6 else inv.item_profile.description end,
+       hsn_sac=case when $16 then $7 else inv.item_profile.hsn_sac end,
+       tax_rate=case when $17 then coalesce($8::numeric,inv.item_profile.tax_rate) else inv.item_profile.tax_rate end,
+       purchase_rate=case when $18 then $9::numeric else inv.item_profile.purchase_rate end,
+       sales_rate=case when $19 then $10::numeric else inv.item_profile.sales_rate end,
+       mrp=case when $20 then $11::numeric else inv.item_profile.mrp end,
+       preferred_supplier_id=case when $21 then $12 else inv.item_profile.preferred_supplier_id end,
+       lead_time_days=case when $22 then $13::int else inv.item_profile.lead_time_days end,
+       min_order_qty=case when $23 then $14::numeric else inv.item_profile.min_order_qty end,
+       version=inv.item_profile.version+1`,
+    [
+      co,
+      key,
+      d.categoryId,
+      d.brandId,
+      { image: d.image ?? null, drawing: d.drawing ?? null },
+      d.description ?? null,
+      d.hsnSac ?? null,
+      d.taxRate ?? null,
+      d.purchaseRate ?? null,
+      d.salesRate ?? null,
+      d.mrp ?? null,
+      d.preferredSupplierId ?? null,
+      d.leadTimeDays ?? null,
+      d.minOrderQty ?? null,
+      hasDesc,
+      hasHsn,
+      hasTax,
+      hasPurchase,
+      hasSales,
+      hasMrp,
+      hasSup,
+      hasLead,
+      hasMoq,
+    ],
   );
   if (d.barcode)
     await db.query("insert into inv.barcode(company_id,code,item_id,unit_id) values($1,$2,$3,$4)", [

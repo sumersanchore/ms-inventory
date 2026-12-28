@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
-import { X } from "lucide-react";
+import { Plus, Search, Pencil, X, Users } from "lucide-react";
 import { useOfflineSyncState } from "@/components/sync-centre";
 import {
   grid,
@@ -11,7 +11,6 @@ import {
   button,
   Field,
   Toggle,
-  Register,
   Primary,
   attempt,
   formData,
@@ -21,46 +20,237 @@ import {
   type Props,
   type Values,
 } from "./common";
+import { ItemModule } from "./item-module";
 
 export function Masters({ data, send, screen }: Props & { screen: number }) {
-  const [record, setRecord] = useState<Row>(),
-    [reset, setReset] = useState(0);
-  const clear = () => {
+  if (screen === 1) {
+    return <ItemModule data={data} send={send} />;
+  }
+  return <ContactsModule data={data} send={send} screen={screen} />;
+}
+
+function ContactsModule({ data, send, screen }: Props & { screen: number }) {
+  const { online } = useOfflineSyncState();
+  const [record, setRecord] = useState<Row>();
+  const [open, setOpen] = useState(() => data.parties.length === 0);
+  const [reset, setReset] = useState(0);
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"all" | "customer" | "supplier" | "both">("all");
+
+  const closeEditor = () => {
     setRecord(undefined);
     setReset((n) => n + 1);
+    if (data.parties.length > 0) setOpen(false);
   };
-  const items = screen === 1;
+
+  const openNew = () => {
+    setRecord(undefined);
+    setReset((n) => n + 1);
+    setOpen(true);
+  };
+
+  const openEdit = (p: Row) => {
+    setRecord(p);
+    setOpen(true);
+  };
+
+  const counts = useMemo(() => {
+    let customer = 0;
+    let supplier = 0;
+    let both = 0;
+    for (const p of data.parties) {
+      if (p.customer && p.supplier) both++;
+      if (p.customer) customer++;
+      if (p.supplier) supplier++;
+    }
+    return { all: data.parties.length, customer, supplier, both };
+  }, [data.parties]);
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return data.parties.filter((p) => {
+      if (roleFilter === "customer" && !p.customer) return false;
+      if (roleFilter === "supplier" && !p.supplier) return false;
+      if (roleFilter === "both" && !(p.customer && p.supplier)) return false;
+      if (!q) return true;
+      return [p.name, p.code, p.phone, p.email, p.gstin]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    });
+  }, [data.parties, roleFilter, search]);
+
+  const inlineEmpty = data.parties.length === 0 && !record;
+
   return (
-    <>
-      <Editor key={record?.id ?? reset} {...{ data, send, screen, clear, record }} />
-      {items ? (
-        <Register
-          rows={data.items}
-          columns={{
-            sku: "SKU",
-            name: "Name",
-            barcode: "Barcode",
-            unit_symbol: "Unit",
-            owned_qty: "Confirmed",
-            tracking: "Tracking",
-          }}
-          on={setRecord}
-        />
-      ) : (
-        <Register
-          rows={data.parties}
-          columns={{
-            name: "Display name",
-            code: "Code",
-            phone: "Phone",
-            gstin: "GSTIN",
-            customer: "Customer",
-            supplier: "Supplier",
-          }}
-          on={setRecord}
-        />
+    <div className="space-y-5 min-w-0">
+      {inlineEmpty && (
+        <Editor key={"empty-" + reset} {...{ data, send, screen, clear: closeEditor, record }} />
       )}
-    </>
+
+      {!inlineEmpty && open && (
+        <div
+          className="animate-ds-fade fixed inset-0 z-[70] flex justify-end bg-[#141517]/45 backdrop-blur-[2px]"
+          onClick={closeEditor}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={record ? `Edit ${record.name}` : "New contact"}
+            onClick={(e) => e.stopPropagation()}
+            className="h-full w-full max-w-2xl overflow-y-auto border-l border-[#E2E2DD] bg-[#FAFAF8] p-4 shadow-[var(--shadow-popover)] sm:p-6"
+          >
+            <div className="mb-3 flex justify-end">
+              <button
+                type="button"
+                aria-label="Close contact form"
+                onClick={closeEditor}
+                className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white border border-[#E2E2DD] text-[#5A5F66] hover:text-[#141517] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <Editor key={record?.id ?? reset} {...{ data, send, screen, clear: closeEditor, record }} />
+          </div>
+        </div>
+      )}
+
+      <section className={panel}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-[18px] font-extrabold tracking-[-0.02em] text-[#141517]">
+              Contacts
+            </h2>
+            <span className="rounded-full border border-[#E2E2DD] bg-[#FAFAF8] px-2.5 py-0.5 text-[12px] font-bold text-[#4B5057] tabular-nums">
+              {visible.length}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={openNew}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[5px] bg-[#0F4C81] px-4 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.4} />
+            New contact
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative flex-1 min-w-0">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A5F66]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, phone, GSTIN, code…"
+              aria-label="Search contacts"
+              className="h-11 w-full rounded-[5px] border border-[#E2E2DD] bg-[#FAFAF8] pl-10 pr-4 text-[14px] font-medium text-[#22252A] focus:border-[#0F4C81] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0F4C81]/12"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter contacts">
+            {(
+              [
+                { id: "all", label: "All", n: counts.all },
+                { id: "customer", label: "Customers", n: counts.customer },
+                { id: "supplier", label: "Suppliers", n: counts.supplier },
+                { id: "both", label: "Both", n: counts.both },
+              ] as const
+            ).map((c) => {
+              const active = roleFilter === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setRoleFilter(c.id)}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-[12px] font-bold transition cursor-pointer ${
+                    active
+                      ? "border-[#0F4C81] bg-[#0F4C81] text-white"
+                      : "border-[#E2E2DD] bg-white text-[#4B5057] hover:bg-[#FAFAF8]"
+                  }`}
+                >
+                  {c.label}
+                  <span
+                    className={`rounded-full px-1.5 text-[10px] font-extrabold tabular-nums ${
+                      active ? "bg-white/20 text-white" : "bg-[#EFEFEC] text-[#5A5F66]"
+                    }`}
+                  >
+                    {c.n}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="rounded-[5px] border border-dashed border-[#C9C9C2] bg-[#FAFAF8] p-8 text-center">
+            <Users className="mx-auto mb-2 h-8 w-8 text-[#94A3B8]" />
+            <p className="text-[14px] font-bold text-[#141517]">
+              {data.parties.length === 0 ? "No contacts yet" : "No matching contacts"}
+            </p>
+            <p className="mt-1 text-[13px] text-[#5A5F66]">
+              {data.parties.length === 0
+                ? "Add your customers and suppliers using the form above."
+                : "Try another search or switch the filter."}
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((p) => (
+              <div
+                key={p.id}
+                onClick={() => online && openEdit(p)}
+                className="flex cursor-pointer flex-col justify-between rounded-[15px] border border-[#E2E2DD] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#93C5FD]"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-[15px] font-bold text-[#141517]">{p.name}</div>
+                      {p.code && (
+                        <div className="font-mono text-[11px] font-semibold text-[#5A5F66]">
+                          {p.code}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!online}
+                      aria-label={"Edit " + p.name}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEdit(p);
+                      }}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] text-[#5A5F66] hover:bg-[#EEF3F8] hover:text-[#0F4C81] disabled:opacity-40 cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {p.customer && (
+                      <span className="rounded-full border border-[#C5D6E6] bg-[#EEF3F8] px-2 py-0.5 text-[10px] font-bold text-[#0F4C81]">
+                        Customer
+                      </span>
+                    )}
+                    {p.supplier && (
+                      <span className="rounded-full border border-[#C5D6E6] bg-[#EEF3F8] px-2 py-0.5 text-[10px] font-bold text-[#0F4C81]">
+                        Supplier
+                      </span>
+                    )}
+                    {p.gstin && (
+                      <span className="rounded-full border border-[#E2E2DD] bg-[#FAFAF8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#4B5057]">
+                        {p.gstin}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-3 border-t border-[#EFEFEC] pt-2 text-[12px] text-[#5A5F66]">
+                  {[p.phone, p.email].filter(Boolean).join(" · ") || "No phone or email"}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 export function Editor({
@@ -148,12 +338,12 @@ export function Editor({
   return (
     <div className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[18px] font-bold tracking-[-0.02em] text-[#0F172A]">
+        <h2 className="text-[18px] font-bold tracking-[-0.02em] text-[#141517]">
           {r ? "Edit " + r.name : items ? "New item" : "New contact"}
         </h2>
         {items && online && !locked && (
           <button
-            className="inline-flex min-h-[38px] items-center rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-[13px] font-semibold text-[#0057A8] hover:bg-[#EFF6FF] cursor-pointer"
+            className="inline-flex min-h-[38px] items-center rounded-[10px] border border-[#E2E2DD] bg-[#FAFAF8] px-3.5 text-[13px] font-semibold text-[#0F4C81] hover:bg-[#EEF3F8] cursor-pointer"
             type="button"
             onClick={() => show(!inline)}
           >
@@ -345,7 +535,7 @@ export function Editor({
         <p>
           Posting history locks the base unit and tracking.{" "}
           <Link
-            className="text-[#0057A8] underline"
+            className="text-[#0F4C81] underline"
             href={"/app/i02-history?q=" + encodeURIComponent(r!.sku)}
           >
             View history
@@ -387,7 +577,7 @@ export function Editor({
                 {side === "AR" ? "Receivable" : "Payable"} · {money(balance.toString())}{" "}
                 {docs.map((d) => d.number).join(", ")}{" "}
                 {side === "AR" && limit && balance.gt(limit) && (
-                  <strong className="text-[#D32F2F]">Above credit limit</strong>
+                  <strong className="text-[#B42318]">Above credit limit</strong>
                 )}
               </p>
             );
@@ -405,7 +595,7 @@ export function Editor({
   );
 }
 
-function QuickCreateModal({
+export function QuickCreateModal({
   title,
   onClose,
   children,
@@ -424,23 +614,23 @@ function QuickCreateModal({
 
   return (
     <div
-      className="animate-ds-fade fixed inset-0 z-[80] flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-[2px]"
+      className="animate-ds-fade fixed inset-0 z-[80] flex items-center justify-center bg-[#141517]/45 p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="animate-ds-pop w-full max-w-md rounded-[22px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-popover)] sm:p-6"
+        className="animate-ds-pop w-full max-w-md rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 shadow-[var(--shadow-popover)] sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-[17px] font-bold tracking-[-0.02em] text-[#0F172A]">{title}</h3>
+          <h3 className="text-[17px] font-bold tracking-[-0.02em] text-[#141517]">{title}</h3>
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-[10px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-[10px] text-[#5A5F66] hover:bg-[#EFEFEC] hover:text-[#141517] cursor-pointer"
           >
             <X className="h-4 w-4" strokeWidth={2} />
           </button>

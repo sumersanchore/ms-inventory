@@ -14,10 +14,10 @@ export default function JobWorkInwardPage() {
   const [warehouses, setWarehouses] = useState<Opt[]>([]);
   const [outwardDocId, setOutwardDocId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
-  const [processedEq, setProcessedEq] = useState("450");
+  const [processedEq, setProcessedEq] = useState("");
   const [unused, setUnused] = useState("0");
-  const [scrap, setScrap] = useState("30");
-  const [loss, setLoss] = useState("10");
+  const [scrap, setScrap] = useState("0");
+  const [loss, setLoss] = useState("0");
 
   const load = useCallback(async () => {
     const [jr, br] = await Promise.all([fetch("/api/v1/jobwork"), fetch("/api/v1/meta/bootstrap")]);
@@ -44,14 +44,14 @@ export default function JobWorkInwardPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader screenId="J02" title="Job work inward receipt" subtitle="Account for processed output equivalents, unused returns, scrap, and approved loss separately." offlineMode="Queue" />
-      <form onSubmit={submit} className="grid gap-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-2">
+      <form onSubmit={submit} className="grid gap-4 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 sm:grid-cols-2">
         <select required value={outwardDocId} onChange={(e) => setOutwardDocId(e.target.value)} className="ds-control text-[14px]">{orders.map((o) => <option key={o.doc_id} value={o.doc_id}>{o.number} · {o.processor_name} (Pending {formatQtyDisplay(o.pending_qty)})</option>)}</select>
         <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="ds-control text-[14px]">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-        <div><label className="block text-[13px] font-bold text-[#0F172A]">Processed input equiv.</label><input type="number" step="0.01" min="0" value={processedEq} onChange={(e) => setProcessedEq(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
-        <div><label className="block text-[13px] font-bold text-[#0F172A]">Unused returned</label><input type="number" step="0.01" min="0" value={unused} onChange={(e) => setUnused(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
-        <div><label className="block text-[13px] font-bold text-[#0F172A]">Scrap</label><input type="number" step="0.01" min="0" value={scrap} onChange={(e) => setScrap(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
-        <div><label className="block text-[13px] font-bold text-[#0F172A]">Process loss</label><input type="number" step="0.01" min="0" value={loss} onChange={(e) => setLoss(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
-        <div className="sm:col-span-2 flex justify-end"><button type="submit" disabled={!outwardDocId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Receive material</button></div>
+        <div><label className="block text-[13px] font-bold text-[#141517]">Processed input equiv. *</label><input required type="number" step="0.01" min="0" value={processedEq} onChange={(e) => setProcessedEq(e.target.value)} placeholder="Enter qty" className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#141517]">Unused returned</label><input type="number" step="0.01" min="0" value={unused} onChange={(e) => setUnused(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#141517]">Scrap</label><input type="number" step="0.01" min="0" value={scrap} onChange={(e) => setScrap(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div><label className="block text-[13px] font-bold text-[#141517]">Process loss</label><input type="number" step="0.01" min="0" value={loss} onChange={(e) => setLoss(e.target.value)} className="mt-1 ds-control w-full text-[14px]" /></div>
+        <div className="sm:col-span-2 flex justify-end"><button type="submit" disabled={!outwardDocId} className="min-h-[44px] rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer disabled:opacity-50">Receive material</button></div>
       </form>
     </div>
   );

@@ -82,20 +82,20 @@ export function Queue({ data, refresh }: { data: Data; refresh: () => Promise<vo
     <section className={panel}>
       <div>
         <h2 className="type-subheading">Device queue</h2>
-        <p className="mt-1 text-[13px] font-medium text-[#64748B]">
+        <p className="mt-1 text-[13px] font-medium text-[#5A5F66]">
           Enroll this browser in Sync Centre while online. Only server receipts confirm stock.
         </p>
       </div>
       {error && (
         <p
           role="alert"
-          className="rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] font-semibold text-[#B71C1C]"
+          className="rounded-[5px] border border-[#F0C9C6] bg-[#FDF2F1] px-3.5 py-2.5 text-[13px] font-semibold text-[#911C13]"
         >
           {error}
         </p>
       )}
       {!rows.length && (
-        <p className="rounded-[14px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center text-[13px] font-medium text-[#64748B]">
+        <p className="rounded-[5px] border border-dashed border-[#C9C9C2] bg-[#FAFAF8] p-5 text-center text-[13px] font-medium text-[#5A5F66]">
           No local commands to show.
         </p>
       )}
@@ -115,10 +115,10 @@ export function Queue({ data, refresh }: { data: Data; refresh: () => Promise<vo
             target.kind !== "service";
           const replaced = rows.some((r) => r.cmd.id === cmd.data.correctionId);
           return (
-            <div key={cmd.id} className="space-y-3 border-t border-[#E2E8F0] pt-4">
-              <p className="text-[14px] font-semibold text-[#0F172A]">
+            <div key={cmd.id} className="space-y-3 border-t border-[#E2E2DD] pt-4">
+              <p className="text-[14px] font-semibold text-[#141517]">
                 {String(cmd.data.sku ?? cmd.data.name ?? "Receipt")} ·{" "}
-                <span className="text-[#64748B]">
+                <span className="text-[#5A5F66]">
                   {replaced
                     ? "Retained original"
                     : parent && parent.state !== "applied"
@@ -157,7 +157,7 @@ export function Queue({ data, refresh }: { data: Data; refresh: () => Promise<vo
                   </form>
                 )}
               {cmd.type === "receipt.other.v1" && (
-                <p className="text-[13px] font-medium text-[#64748B] tabular-nums">
+                <p className="text-[13px] font-medium text-[#5A5F66] tabular-nums">
                   {String(cmd.data.qty)} × ₹{String(cmd.data.unitCost)}
                 </p>
               )}

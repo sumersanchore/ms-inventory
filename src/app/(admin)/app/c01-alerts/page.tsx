@@ -36,21 +36,21 @@ export default function AlertsPage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="C01" title="Notifications" subtitle="Configure low-stock, overdue PO, tool return, and sync conflict alerts." offlineMode="Online" />
-      <form onSubmit={save} className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-2 xl:grid-cols-3">
+      <form onSubmit={save} className="grid gap-3 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 sm:grid-cols-2 xl:grid-cols-3">
         <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Alert name" className="ds-control text-[14px]" />
         <select value={kind} onChange={(e) => setKind(e.target.value)} className="ds-control text-[14px]">
           <option value="low_stock">Low stock</option><option value="overdue_po">Overdue PO</option><option value="overdue_tool">Overdue tool</option><option value="pending_job_work">Pending job work</option><option value="sync_conflict">Sync conflict</option><option value="expiry_soon">Batch expiry soon</option>
         </select>
         <select value={channel} onChange={(e) => setChannel(e.target.value)} className="ds-control text-[14px]"><option value="in_app">In-app</option><option value="email">Email</option><option value="webhook">Webhook</option></select>
         <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Target email / URL" className="ds-control text-[14px]" />
-        <button type="submit" className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Save alert</button>
+        <button type="submit" className="min-h-[44px] rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer disabled:opacity-50">Save alert</button>
       </form>
       <div className="ds-table-wrap">
         <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">Rule</th><th className="px-5 py-3.5">Trigger</th><th className="px-5 py-3.5">Channel</th><th className="px-5 py-3.5">Status</th></tr></thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
-            {rules.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#64748B]">No alert rules configured yet.</td></tr> : rules.map((r) => (
-              <tr key={r.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3.5 font-medium">{r.name}</td><td className="px-5 py-3.5">{r.kind}</td><td className="px-5 py-3.5">{r.channel}</td><td className="px-5 py-3.5"><StatusPill tone="success">Active</StatusPill></td></tr>
+          <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66]"><tr><th className="px-5 py-3.5">Rule</th><th className="px-5 py-3.5">Trigger</th><th className="px-5 py-3.5">Channel</th><th className="px-5 py-3.5">Status</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E2DD]">
+            {rules.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#5A5F66]">No alert rules configured yet.</td></tr> : rules.map((r) => (
+              <tr key={r.id} className="hover:bg-[#FAFAF8] transition-colors"><td className="px-5 py-3.5 font-medium">{r.name}</td><td className="px-5 py-3.5">{r.kind}</td><td className="px-5 py-3.5">{r.channel}</td><td className="px-5 py-3.5"><StatusPill tone="success">Active</StatusPill></td></tr>
             ))}
           </tbody>
         </table>

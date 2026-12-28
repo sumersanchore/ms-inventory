@@ -1,88 +1,92 @@
 :root {
-  /* Brand Palette */
-  --color-primary: #0057a8;
-  --color-primary-hover: #005097;
-  --color-secondary-blue: #005097;
+  /* Precision Industrial Ledger Palette (matte, sharp, zero neon) */
+  --color-primary: #0f4c81;
+  --color-primary-hover: #0b3a63;
+  --color-secondary-blue: #0b3a63;
   --color-primary-foreground: #ffffff;
-  --color-primary-soft: #eff6ff;
-  --color-primary-border: #bfdbfe;
+  --color-primary-soft: #eef3f8;
+  --color-primary-border: #c5d6e6;
 
-  --color-accent-red: #d32f2f;
-  --color-accent-red-hover: #b71c1c;
-  --color-accent-red-soft: #fef2f2;
-  --color-accent-red-border: #fecaca;
+  --color-accent-copper: #9a5b00;
+  --color-accent-copper-soft: #fbf5eb;
+  --color-accent-copper-border: #e7d1ae;
 
-  --color-footer-blue: #023969;
+  --color-accent-red: #b42318;
+  --color-accent-red-hover: #911c13;
+  --color-accent-red-soft: #fdf2f1;
+  --color-accent-red-border: #f0c9c6;
 
-  /* Neutrals & Surfaces */
-  --color-heading: #0f172a;
-  --color-text: #1e293b;
-  --color-text-muted: #64748b;
-  --color-bg: #f1f5f9;
-  --color-canvas: #f1f5f9;
+  --color-footer-blue: #16181d;
+
+  /* Crisp Alabaster / Steel Rule Neutrals */
+  --color-heading: #141517;
+  --color-text: #22252a;
+  --color-text-muted: #5a5f66;
+  --color-bg: #f6f6f4;
+  --color-canvas: #f6f6f4;
   --color-surface: #ffffff;
-  --color-surface-soft: #f8fafc;
-  --color-surface-muted: #f8fafc;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
+  --color-surface-soft: #fafaf8;
+  --color-surface-muted: #efefec;
+  --color-border: #e2e2dd;
+  --color-border-strong: #c9c9c2;
 
   /* Semantic Status Colors (WCAG AA compliant) */
-  --color-success: #11664d;
-  --color-success-soft: #ecfdf5;
-  --color-success-bg: #ecfdf5;
-  --color-success-border: #a7f3d0;
+  --color-success: #145a32;
+  --color-success-soft: #eef6f0;
+  --color-success-bg: #eef6f0;
+  --color-success-border: #c3decb;
 
-  --color-warning: #92400e;
-  --color-warning-soft: #fffbeb;
-  --color-warning-bg: #fffbeb;
-  --color-warning-border: #fde68a;
+  --color-warning: #9a5b00;
+  --color-warning-soft: #fbf5eb;
+  --color-warning-bg: #fbf5eb;
+  --color-warning-border: #e7d1ae;
 
-  --color-error: #d32f2f;
-  --color-error-text: #b71c1c;
-  --color-error-soft: #fef2f2;
-  --color-error-bg: #fef2f2;
-  --color-error-border: #fecaca;
+  --color-error: #b42318;
+  --color-error-text: #911c13;
+  --color-error-soft: #fdf2f1;
+  --color-error-bg: #fdf2f1;
+  --color-error-border: #f0c9c6;
 
-  --color-info: #0057a8;
-  --color-info-soft: #eff6ff;
-  --color-info-border: #bfdbfe;
+  --color-info: #0f4c81;
+  --color-info-soft: #eef3f8;
+  --color-info-border: #c5d6e6;
 
-  /* Nav Alias (clean white floating sidebar) */
-  --color-nav: #ffffff;
-  --color-nav-hover: #f8fafc;
-  --color-nav-active: #eff6ff;
-  --color-nav-foreground: #1e293b;
+  /* Nav Alias (matte charcoal rail) */
+  --color-nav: #16181d;
+  --color-nav-hover: #1f232b;
+  --color-nav-active: #0f4c81;
+  --color-nav-foreground: #e5e7eb;
 
-  /* Geometry & Layout Tokens (8px spacing system) */
+  /* Geometry & Layout Tokens (compact 8px industrial grid) */
   --space-unit: 8px;
-  --outer-gap: 16px;
-  --outer-gap-desktop: 20px;
-  --content-pad: 24px;
-  --content-pad-desktop: 32px;
-  --sidebar-width: 260px;
-  --sidebar-collapsed-width: 76px;
-  --header-height: 72px;
-  --touch-target-min: 44px;
-  --control-height: 44px;
-  --control-height-lg: 46px;
+  --outer-gap: 0px;
+  --outer-gap-desktop: 0px;
+  --content-pad: 16px;
+  --content-pad-desktop: 24px;
+  --sidebar-width: 224px;
+  --sidebar-collapsed-width: 60px;
+  --header-height: 54px;
+  --touch-target-min: 40px;
+  --control-height: 36px;
+  --control-height-lg: 40px;
 
-  /* Radii */
-  --radius-control: 12px;
-  --radius-card: 16px;
-  --radius-card-lg: 18px;
-  --radius-panel: 24px;
-  --radius-panel-lg: 28px;
-  --radius-pill: 9999px;
-  --radius-base: 12px;
+  /* Sharp Disciplined Radii */
+  --radius-control: 5px;
+  --radius-card: 6px;
+  --radius-card-lg: 6px;
+  --radius-panel: 0px;
+  --radius-panel-lg: 0px;
+  --radius-pill: 4px;
+  --radius-base: 5px;
 
-  /* Shadows (subtle, clean elevation) */
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
-  --shadow-card-hover: 0 10px 24px -8px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-panel: 0 1px 3px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.06);
-  --shadow-sidebar: 0 4px 20px -6px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --shadow-popover: 0 16px 36px -10px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-btn-blue: 0 1px 2px rgba(0, 87, 168, 0.18), 0 4px 12px -4px rgba(0, 87, 168, 0.28);
-  --shadow-btn-red: 0 1px 2px rgba(211, 47, 47, 0.18), 0 4px 12px -4px rgba(211, 47, 47, 0.28);
+  /* Flat Hairline Elevation (no puffy drop-shadow soup) */
+  --shadow-card: none;
+  --shadow-card-hover: 0 1px 2px rgba(20, 21, 23, 0.06);
+  --shadow-panel: none;
+  --shadow-sidebar: none;
+  --shadow-popover: 0 8px 24px -4px rgba(20, 21, 23, 0.14), 0 0 0 1px rgba(20, 21, 23, 0.06);
+  --shadow-btn-blue: none;
+  --shadow-btn-red: none;
 
   /* Motion */
   --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -91,43 +95,44 @@
   --duration-slow: 250ms;
 
   /* Typography */
-  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont,
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, sans-serif;
 
-  /* Responsive Typography Scale using clamp() */
-  --text-hero: clamp(2.5rem, 4.2vw + 1rem, 4.5rem); /* 40px - 72px */
-  --text-section: clamp(2rem, 2.8vw + 1rem, 3.5rem); /* 32px - 56px */
-  --text-page-title: clamp(1.5rem, 1vw + 1.1rem, 2rem); /* 24px - 32px */
-  --text-card-heading: clamp(1.125rem, 0.6vw + 0.9rem, 1.5rem); /* 18px - 24px */
-  --text-subheading: clamp(1rem, 0.25vw + 0.92rem, 1.125rem); /* 16px - 18px */
-  --text-body: clamp(0.9375rem, 0.15vw + 0.89rem, 1.0625rem); /* 15px - 17px */
-  --text-nav: 0.875rem; /* 14px */
-  --text-button: clamp(0.875rem, 0.12vw + 0.84rem, 0.9375rem); /* 14px - 15px */
-  --text-label: 0.8125rem; /* 13px */
-  --text-input: clamp(0.875rem, 0.18vw + 0.83rem, 1rem); /* 14px - 16px */
-  --text-th: clamp(0.75rem, 0.08vw + 0.72rem, 0.8125rem); /* 12px - 13px */
-  --text-td: 0.875rem; /* 14px */
-  --text-badge: clamp(0.6875rem, 0.08vw + 0.66rem, 0.75rem); /* 11px - 12px */
-  --text-stat: clamp(1.5rem, 1vw + 1.1rem, 2rem); /* 24px - 32px */
-  --tracking-heading: -0.04em;
-  --leading-body: 1.65;
+  /* Crisp Utilitarian Typography Scale */
+  --text-hero: clamp(2.25rem, 3.6vw + 1rem, 3.5rem);
+  --text-section: clamp(1.75rem, 2.2vw + 1rem, 2.5rem);
+  --text-page-title: 1.375rem; /* 22px sharp industrial title */
+  --text-card-heading: 0.9375rem; /* 15px */
+  --text-subheading: 0.875rem; /* 14px */
+  --text-body: 0.875rem; /* 14px */
+  --text-nav: 0.8125rem; /* 13px */
+  --text-button: 0.8125rem; /* 13px */
+  --text-label: 0.75rem; /* 12px */
+  --text-input: 0.875rem; /* 14px */
+  --text-th: 0.6875rem; /* 11px */
+  --text-td: 0.8125rem; /* 13px */
+  --text-badge: 0.6875rem; /* 11px */
+  --text-stat: 1.5rem; /* 24px */
+  --tracking-heading: -0.025em;
+  --leading-body: 1.45;
 }
 
 @theme inline {
   --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, sans-serif;
-  --color-brand-primary: #0057a8;
-  --color-brand-secondary: #005097;
-  --color-brand-red: #d32f2f;
-  --color-brand-red-hover: #b71c1c;
-  --color-brand-footer: #023969;
-  --color-ink-heading: #0f172a;
-  --color-ink-body: #1e293b;
-  --color-ink-muted: #64748b;
-  --color-app-bg: #f1f5f9;
+  --color-brand-primary: #0f4c81;
+  --color-brand-secondary: #0b3a63;
+  --color-brand-copper: #9a5b00;
+  --color-brand-red: #b42318;
+  --color-brand-red-hover: #911c13;
+  --color-brand-footer: #16181d;
+  --color-ink-heading: #141517;
+  --color-ink-body: #22252a;
+  --color-ink-muted: #5a5f66;
+  --color-app-bg: #f6f6f4;
   --color-app-surface: #ffffff;
-  --color-app-soft: #f8fafc;
-  --color-app-border: #e2e8f0;
+  --color-app-soft: #fafaf8;
+  --color-app-border: #e2e2dd;
 }
 
 @layer base {
@@ -152,8 +157,8 @@
   }
 
   ::selection {
-    background-color: #dbeafe;
-    color: #0f172a;
+    background-color: #dce6f0;
+    color: #141517;
   }
 
   :focus-visible {
@@ -279,9 +284,8 @@
   }
 
   .ds-card-interactive:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-card-hover);
-    border-color: #cbd5e1;
+    border-color: var(--color-border-strong);
+    background-color: var(--color-surface-soft);
   }
 
   .ds-control {
@@ -302,7 +306,7 @@
   .ds-control:focus {
     outline: none;
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(0, 87, 168, 0.14);
+    box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.14);
   }
 
   .ds-control:disabled {

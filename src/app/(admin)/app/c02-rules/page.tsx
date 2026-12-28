@@ -33,17 +33,17 @@ export default function AutomationPage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="C02" title="Automation rules" subtitle="Automation generates reminders and draft POs only — unattended stock posting is strictly disallowed." offlineMode="Online" />
-      <form onSubmit={save} className="grid gap-3 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)] sm:grid-cols-3">
+      <form onSubmit={save} className="grid gap-3 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 sm:grid-cols-3">
         <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Auto-draft PO on shortage" className="ds-control text-[14px]" />
         <select value={kind} onChange={(e) => setKind(e.target.value)} className="ds-control text-[14px]"><option value="draft_po">Draft PO on reorder</option><option value="low_stock">Low stock reminder</option><option value="overdue_tool">Overdue tool reminder</option></select>
-        <button type="submit" className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">Enable rule</button>
+        <button type="submit" className="min-h-[44px] rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer disabled:opacity-50">Enable rule</button>
       </form>
       <div className="ds-table-wrap">
         <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">Automation</th><th className="px-5 py-3.5">Trigger</th><th className="px-5 py-3.5">Safety Mode</th></tr></thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
-            {rules.length === 0 ? <tr><td colSpan={3} className="px-5 py-10 text-center font-medium text-[#64748B]">No automation rules enabled yet.</td></tr> : rules.map((r) => (
-              <tr key={r.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3.5 font-medium">{r.name}</td><td className="px-5 py-3.5">{r.kind}</td><td className="px-5 py-3.5"><StatusPill tone="success">Draft / Reminder only</StatusPill></td></tr>
+          <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66]"><tr><th className="px-5 py-3.5">Automation</th><th className="px-5 py-3.5">Trigger</th><th className="px-5 py-3.5">Safety Mode</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E2DD]">
+            {rules.length === 0 ? <tr><td colSpan={3} className="px-5 py-10 text-center font-medium text-[#5A5F66]">No automation rules enabled yet.</td></tr> : rules.map((r) => (
+              <tr key={r.id} className="hover:bg-[#FAFAF8] transition-colors"><td className="px-5 py-3.5 font-medium">{r.name}</td><td className="px-5 py-3.5">{r.kind}</td><td className="px-5 py-3.5"><StatusPill tone="success">Draft / Reminder only</StatusPill></td></tr>
             ))}
           </tbody>
         </table>

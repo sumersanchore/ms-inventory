@@ -40,12 +40,12 @@ export default function LotTracePage() {
       </div>
       <div className="ds-table-wrap">
         <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]">
+          <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66]">
             <tr><th className="px-5 py-3.5">Code</th><th className="px-5 py-3.5">Item</th><th className="px-5 py-3.5">Mode</th><th className="px-5 py-3.5 text-right">Qty</th><th className="px-5 py-3.5">Status</th><th className="px-5 py-3.5 text-right">Action</th></tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
-            {keys.length === 0 ? <tr><td colSpan={6} className="px-5 py-10 text-center font-medium text-[#64748B]">No lot or serial keys recorded yet.</td></tr> : keys.map((k) => (
-              <tr key={k.id} className="hover:bg-[#F8FAFC] transition-colors">
+          <tbody className="divide-y divide-[#E2E2DD]">
+            {keys.length === 0 ? <tr><td colSpan={6} className="px-5 py-10 text-center font-medium text-[#5A5F66]">No lot or serial keys recorded yet.</td></tr> : keys.map((k) => (
+              <tr key={k.id} className="hover:bg-[#FAFAF8] transition-colors">
                 <td className="px-5 py-3.5 font-mono text-[12px] font-medium">{k.code}</td>
                 <td className="px-5 py-3.5">{k.item_name}</td>
                 <td className="px-5 py-3.5">{k.mode}</td>
@@ -53,9 +53,9 @@ export default function LotTracePage() {
                 <td className="px-5 py-3.5"><StatusPill tone={k.blocked ? "danger" : "success"}>{k.blocked ? "Held / Blocked" : "Active"}</StatusPill></td>
                 <td className="px-5 py-3.5 text-right">
                   {k.blocked ? (
-                    <button type="button" onClick={() => void act(k.id, "release")} className="text-[13px] font-bold text-[#11664D] hover:underline cursor-pointer">Release</button>
+                    <button type="button" onClick={() => void act(k.id, "release")} className="text-[13px] font-bold text-[#0F4C81] hover:underline cursor-pointer">Release</button>
                   ) : (
-                    <button type="button" onClick={() => void act(k.id, "hold")} className="text-[13px] font-bold text-[#D32F2F] hover:text-[#B71C1C] hover:underline cursor-pointer">Place on hold</button>
+                    <button type="button" onClick={() => void act(k.id, "hold")} className="text-[13px] font-bold text-[#B42318] hover:text-[#911C13] hover:underline cursor-pointer">Place on hold</button>
                   )}
                 </td>
               </tr>
@@ -64,13 +64,13 @@ export default function LotTracePage() {
         </table>
       </div>
       {recalls.length > 0 && (
-        <div className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)]">
-          <h2 className="mb-2 text-[16px] font-bold tracking-[-0.02em] text-[#0F172A]">Hold & recall history</h2>
-          <ul className="divide-y divide-[#E2E8F0] text-[13px]">
+        <div className="rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5">
+          <h2 className="mb-2 text-[16px] font-bold tracking-[-0.02em] text-[#141517]">Hold & recall history</h2>
+          <ul className="divide-y divide-[#E2E2DD] text-[13px]">
             {recalls.map((rc) => (
               <li key={rc.id} className="flex justify-between py-2">
                 <span><strong>{rc.code}</strong> ({rc.item_name}) — {rc.action}: {rc.reason}</span>
-                <span className="text-[12px] text-[#64748B]">{new Date(rc.created_at).toLocaleString()}</span>
+                <span className="text-[12px] text-[#5A5F66]">{new Date(rc.created_at).toLocaleString()}</span>
               </li>
             ))}
           </ul>

@@ -56,43 +56,43 @@ export default function StockAdjustmentPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader screenId="I06" title="Stock adjustment" subtitle="Evidence-gated variance reconciliation. Online confirmation is required before posting to the ledger." offlineMode="Evidence" />
-      <form onSubmit={submit} className="space-y-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6 shadow-[var(--shadow-card)]">
+      <form onSubmit={submit} className="space-y-4 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6">
         <div className="flex justify-between items-center">
-          <span className="text-[13px] text-[#64748B]">Compare physical count against live reserved stock.</span>
+          <span className="text-[13px] text-[#5A5F66]">Compare physical count against live reserved stock.</span>
           <StatusPill tone={online ? "success" : "warning"}>{online ? "Ready to post" : "Evidence draft"}</StatusPill>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Item *</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Item *</label>
             <select required value={itemId} onChange={(e) => setItemId(e.target.value)} className="mt-1 ds-control w-full text-[14px]">
               {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.sku})</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Location *</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Location *</label>
             <select required value={locationId} onChange={(e) => setLocationId(e.target.value)} className="mt-1 ds-control w-full text-[14px]">
               {locations.map((l) => <option key={l.id} value={l.id}>{l.name ?? l.code}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Actual counted qty *</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Actual counted qty *</label>
             <input required type="number" step="0.000001" min="0" value={countedQty} onChange={(e) => setCountedQty(e.target.value)} className="mt-1 ds-control w-full text-[14px] tabular-nums" />
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-[#0F172A]">Unit cost if surplus (₹)</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Unit cost if surplus (₹)</label>
             <input type="number" step="0.01" min="0" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} placeholder="Defaults to weighted avg" className="mt-1 ds-control w-full text-[14px] tabular-nums" />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-[13px] font-bold text-[#0F172A]">Mandatory adjustment reason *</label>
+            <label className="block text-[13px] font-bold text-[#141517]">Mandatory adjustment reason *</label>
             <input required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Breakage, cycle count variance, evaporation loss..." className="mt-1 ds-control w-full text-[14px]" />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-[13px] font-bold text-[#0F172A]">Supervisor evidence note</label>
-            <textarea rows={2} value={evidenceNote} onChange={(e) => setEvidenceNote(e.target.value)} className="mt-1 w-full rounded-[12px] border border-[#E2E8F0] p-2.5 text-[13px]" />
+            <label className="block text-[13px] font-bold text-[#141517]">Supervisor evidence note</label>
+            <textarea rows={2} value={evidenceNote} onChange={(e) => setEvidenceNote(e.target.value)} className="mt-1 w-full rounded-[5px] border border-[#E2E2DD] p-2.5 text-[13px]" />
           </div>
         </div>
         <div className="flex justify-end">
-          <button type="submit" disabled={busy || !itemId} className="min-h-[44px] rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] cursor-pointer disabled:opacity-50">
+          <button type="submit" disabled={busy || !itemId} className="min-h-[44px] rounded-[5px] bg-[#0F4C81] px-5 text-[14px] font-semibold text-white hover:bg-[#0B3A63] cursor-pointer disabled:opacity-50">
             {busy ? "Posting..." : online ? "Post adjustment" : "Save evidence"}
           </button>
         </div>

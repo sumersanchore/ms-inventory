@@ -15,8 +15,8 @@ export function Card({
   return (
     <div
       className={cn(
-        "border border-[#E2E8F0] bg-[#FFFFFF] text-[#1E293B] shadow-[var(--shadow-card)]",
-        size === "lg" ? "rounded-[18px]" : "rounded-[16px]",
+        "border border-[#E2E2DD] bg-[#FFFFFF] text-[#22252A]",
+        size === "lg" ? "rounded-[6px]" : "rounded-[6px]",
         interactive && "ds-card-interactive",
         className,
       )}
@@ -39,7 +39,7 @@ export function CardTitle({
   return (
     <h2
       className={cn(
-        "text-[clamp(1.125rem,0.6vw+0.9rem,1.5rem)] font-bold tracking-[-0.04em] leading-tight text-[#0F172A]",
+        "text-[clamp(1.125rem,0.6vw+0.9rem,1.5rem)] font-bold tracking-[-0.04em] leading-tight text-[#141517]",
         className,
       )}
       {...props}
@@ -53,7 +53,7 @@ export function CardDescription({
 }: React.HTMLAttributes<HTMLParagraphElement>): React.JSX.Element {
   return (
     <p
-      className={cn("text-[14px] font-medium leading-relaxed text-[#64748B]", className)}
+      className={cn("text-[14px] font-medium leading-relaxed text-[#5A5F66]", className)}
       {...props}
     />
   );

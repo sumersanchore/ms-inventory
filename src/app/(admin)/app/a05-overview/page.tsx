@@ -3,22 +3,7 @@
 import React, { useCallback, useState } from "react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import Link from "next/link";
-import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  ShoppingBag,
-  Wrench,
-  RefreshCw,
-  IndianRupee,
-  PackageCheck,
-  AlertTriangle,
-  ClipboardList,
-  Truck,
-  Handshake,
-  Timer,
-  CheckSquare,
-  Compass,
-} from "lucide-react";
+import { RefreshCw, ArrowDownToLine, Plus } from "lucide-react";
 import { SetupGuideModal, type SetupChecklistTask } from "@/components/setup-guide-modal";
 import { useToast } from "@/components/toast-provider";
 import {
@@ -31,9 +16,6 @@ import {
   CartesianGrid,
 } from "recharts";
 import {
-  PageHeader,
-  MetricCard,
-  IconBadge,
   LoadingSkeleton,
   ErrorState,
   EmptyState,
@@ -41,6 +23,7 @@ import {
   formatInr,
   formatQtyDisplay,
 } from "@/components/primitives";
+import { SegmentedMeter, ActionQueueTile } from "@/components/bento-visuals";
 
 interface DashboardPayload {
   asOf: string;
@@ -75,6 +58,22 @@ interface DashboardPayload {
   }[];
 }
 
+const DOC_LABELS: Record<string, string> = {
+  purchase_order: "Purchase Order",
+  grn: "Goods Receipt",
+  purchase_bill: "Purchase Bill",
+  purchase_return: "Purchase Return",
+  vendor_credit: "Vendor Credit",
+  quote: "Quotation",
+  sale_order: "Sales Order",
+  dispatch: "Dispatch",
+  sell_now: "Invoice",
+  invoice: "Invoice",
+  sales_return: "Sales Return",
+  credit_note: "Credit Note",
+  transfer: "Transfer",
+};
+
 export default function DashboardHomePage() {
   const toast = useToast();
   const [data, setData] = useState<DashboardPayload | null>(null);
@@ -102,12 +101,10 @@ export default function DashboardHomePage() {
         const dismissed =
           typeof window !== "undefined" &&
           window.sessionStorage.getItem("ms_inv_setup_guide_dismissed") === "1";
-        if (hasPending && !dismissed) {
-          setGuideOpen(true);
-        }
+        if (hasPending && !dismissed) setGuideOpen(true);
       }
     } catch {
-      // Non-blocking: dashboard still renders if checklist lookup fails
+      // Non-blocking
     }
   }, []);
 
@@ -118,12 +115,12 @@ export default function DashboardHomePage() {
       const res = await fetch("/api/v1/dashboard");
       const json = (await res.json()) as DashboardPayload & { ok?: boolean; message?: string };
       if (!res.ok || !json.ok) {
-        setError(json.message ?? "Unable to load dashboard.");
+        setError(json.message ?? "Unable to load overview.");
         return;
       }
       setData(json);
     } catch {
-      setError("Reconnect to load the dashboard.");
+      setError("Reconnect to load the overview.");
     } finally {
       setLoading(false);
     }
@@ -174,100 +171,56 @@ export default function DashboardHomePage() {
     Outward: Number(t.outward_value),
   }));
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        screenId="A05"
-        title="Home"
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] cursor-pointer"
-            >
-              <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
-              Refresh
-            </button>
-            <Link
-              href="/app/p02-receive"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097]"
-            >
-              <ArrowDownToLine className="h-4 w-4" strokeWidth={1.75} />
-              Receive purchase
-            </Link>
-          </>
-        }
-      />
+  const totalInward = chartData.reduce((s, d) => s + d.Inward, 0);
+  const totalOutward = chartData.reduce((s, d) => s + d.Outward, 0);
 
-      {/* Setup Trigger (compact) */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onClick={() => setGuideOpen(true)}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 text-[13px] font-semibold text-[#0057A8] hover:bg-[#DBEAFE] cursor-pointer"
-        >
-          <Compass className="h-4 w-4" strokeWidth={1.75} />
-          <span>Setup guide</span>
-          {totalSetupCount > 0 && (
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                hasPendingSetup
-                  ? "bg-[#0057A8] text-white"
-                  : "bg-[#ECFDF5] text-[#11664D] ring-1 ring-[#A7F3D0]"
-              }`}
-            >
-              {completedSetupCount}/{totalSetupCount}
+  return (
+    <div className="space-y-4">
+      {/* Crisp Operational Header */}
+      <div className="flex flex-col gap-3 border-b border-[#E2E2DD] pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="text-[20px] font-bold tracking-[-0.02em] text-[#141517]">
+            Overview
+          </h1>
+          {data?.asOf && (
+            <span className="text-[12px] text-[#5A5F66]">
+              Updated {new Date(data.asOf).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
-        </button>
-        <Link
-          href="/app/a04-checklist"
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC]"
-        >
-          <CheckSquare className="h-4 w-4 text-[#64748B]" strokeWidth={1.75} />
-          Setup checklist
-        </Link>
-      </div>
-
-      {/* Primary Shortcuts */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Link
-          href="/app/p02-receive"
-          className="ds-card-interactive flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
-        >
-          <IconBadge tone="blue" size="md">
-            <ArrowDownToLine className="h-5 w-5" strokeWidth={1.75} />
-          </IconBadge>
-          <p className="truncate text-[14px] font-bold text-[#0F172A]">Receive Purchase</p>
-        </Link>
-        <Link
-          href="/app/s06-invoice"
-          className="ds-card-interactive flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
-        >
-          <IconBadge tone="emerald" size="md">
-            <ShoppingBag className="h-5 w-5" strokeWidth={1.75} />
-          </IconBadge>
-          <p className="truncate text-[14px] font-bold text-[#0F172A]">Sell Now</p>
-        </Link>
-        <Link
-          href="/app/i04-issue"
-          className="ds-card-interactive flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
-        >
-          <IconBadge tone="amber" size="md">
-            <ArrowUpFromLine className="h-5 w-5" strokeWidth={1.75} />
-          </IconBadge>
-          <p className="truncate text-[14px] font-bold text-[#0F172A]">Issue Material</p>
-        </Link>
-        <Link
-          href="/app/a06-quick"
-          className="ds-card-interactive flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)]"
-        >
-          <IconBadge tone="indigo" size="md">
-            <Wrench className="h-5 w-5" strokeWidth={1.75} />
-          </IconBadge>
-          <p className="truncate text-[14px] font-bold text-[#0F172A]">Quick Entry</p>
-        </Link>
+          {hasPendingSetup && totalSetupCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="rounded-[4px] border border-[#C5D6E6] bg-[#EEF3F8] px-2 py-0.5 text-[11.5px] font-medium text-[#0F4C81] hover:bg-[#E1EBF5] cursor-pointer"
+            >
+              Setup {completedSetupCount}/{totalSetupCount}
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 no-print">
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-[5px] border border-[#C9C9C2] bg-white px-3 text-[12.5px] font-medium text-[#22252A] hover:bg-[#FAFAF8] cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Refresh
+          </button>
+          <Link
+            href="/app/s06-invoice"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[5px] border border-[#C9C9C2] bg-white px-3 text-[12.5px] font-medium text-[#141517] hover:bg-[#FAFAF8]"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+            New invoice
+          </Link>
+          <Link
+            href="/app/p02-receive"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[5px] bg-[#0F4C81] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#0B3A63]"
+          >
+            <ArrowDownToLine className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Receive stock
+          </Link>
+        </div>
       </div>
 
       {loading ? (
@@ -276,177 +229,320 @@ export default function DashboardHomePage() {
         <ErrorState message={error} onRetry={() => void load()} />
       ) : data ? (
         <>
-          {/* Live KPI Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard
-              label="Inventory value"
-              value={formatInr(data.kpis.inventoryValue)}
-              hint={`${data.kpis.activeStockedSkus} SKUs`}
-              tone="primary"
-              href="/app/r02-value"
-              icon={<IndianRupee className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-            />
-            <MetricCard
-              label="Available stock"
-              value={formatQtyDisplay(data.kpis.availableQty)}
-              hint={`Reserved ${formatQtyDisplay(data.kpis.reservedQty)} · Hold ${formatQtyDisplay(data.kpis.holdQty)}`}
-              tone="success"
-              href="/app/i01-balances"
-              icon={<PackageCheck className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-            />
-            <MetricCard
-              label="Low / Out of stock"
-              value={`${data.kpis.lowStockCount} / ${data.kpis.outOfStockCount}`}
-              tone={
-                data.kpis.lowStockCount > 0 || data.kpis.outOfStockCount > 0
-                  ? "warning"
-                  : "default"
-              }
-              href="/app/i09-reorder"
-              icon={<AlertTriangle className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-            />
-            <MetricCard
-              label="Pending POs / SOs"
-              value={`${data.kpis.pendingPurchaseOrders} / ${data.kpis.pendingSalesOrders}`}
-              href="/app/p01-order"
-              icon={<ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-            />
-            {Number(data.kpis.transitQty) > 0 && (
-              <MetricCard
-                label="In-transit"
-                value={formatQtyDisplay(data.kpis.transitQty)}
-                href="/app/i05-transfer"
-                icon={<Truck className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-              />
-            )}
-            {(Number(data.kpis.vendorHeldQty) > 0 || data.kpis.pendingJobWork > 0) && (
-              <MetricCard
-                label="Job work"
-                value={`${formatQtyDisplay(data.kpis.vendorHeldQty)}`}
-                hint={`${data.kpis.pendingJobWork} open`}
-                href="/app/j03-settlement"
-                icon={<Handshake className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-              />
-            )}
-            {data.kpis.overdueToolReturns > 0 && (
-              <MetricCard
-                label="Overdue tools"
-                value={data.kpis.overdueToolReturns}
-                tone="danger"
-                href="/app/t03-checkin"
-                icon={<Timer className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-              />
-            )}
+          {/* Single Unified Hairline-Divided KPI Ledger Strip */}
+          <div className="grid grid-cols-2 divide-y divide-[#E2E2DD] rounded-[6px] border border-[#E2E2DD] bg-white sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+            <Link href="/app/r02-value" className="block p-4 transition-colors hover:bg-[#FAFAF8]">
+              <p className="text-[11.5px] font-medium text-[#5A5F66]">Inventory value</p>
+              <p className="mt-1 text-[20px] font-bold tracking-[-0.02em] text-[#141517] tabular-nums">
+                {formatInr(data.kpis.inventoryValue)}
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-[#5A5F66]">
+                {data.kpis.activeStockedSkus} active SKUs
+              </p>
+            </Link>
+            <Link href="/app/i01-balances" className="block p-4 transition-colors hover:bg-[#FAFAF8]">
+              <p className="text-[11.5px] font-medium text-[#5A5F66]">Available qty</p>
+              <p className="mt-1 text-[20px] font-bold tracking-[-0.02em] text-[#145A32] tabular-nums">
+                {formatQtyDisplay(data.kpis.availableQty)}
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-[#5A5F66]">
+                {formatQtyDisplay(data.kpis.reservedQty)} reserved
+              </p>
+            </Link>
+            <Link href="/app/i09-reorder" className="block p-4 transition-colors hover:bg-[#FAFAF8]">
+              <p className="text-[11.5px] font-medium text-[#5A5F66]">Low / Out of stock</p>
+              <p className={`mt-1 text-[20px] font-bold tracking-[-0.02em] tabular-nums ${data.kpis.outOfStockCount > 0 ? "text-[#B42318]" : data.kpis.lowStockCount > 0 ? "text-[#9A5B00]" : "text-[#141517]"}`}>
+                {data.kpis.lowStockCount} / {data.kpis.outOfStockCount}
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-[#5A5F66]">Needs reorder</p>
+            </Link>
+            <Link href="/app/p01-order" className="block p-4 transition-colors hover:bg-[#FAFAF8]">
+              <p className="text-[11.5px] font-medium text-[#5A5F66]">Open POs</p>
+              <p className="mt-1 text-[20px] font-bold tracking-[-0.02em] text-[#141517] tabular-nums">
+                {data.kpis.pendingPurchaseOrders}
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-[#5A5F66]">Awaiting receipt</p>
+            </Link>
+            <Link href="/app/s02-order" className="block p-4 transition-colors hover:bg-[#FAFAF8]">
+              <p className="text-[11.5px] font-medium text-[#5A5F66]">Open SOs</p>
+              <p className="mt-1 text-[20px] font-bold tracking-[-0.02em] text-[#141517] tabular-nums">
+                {data.kpis.pendingSalesOrders}
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-[#5A5F66]">Awaiting dispatch</p>
+            </Link>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-5">
-            {/* Inward vs Outward Trend */}
-            <section className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)] sm:p-6 lg:col-span-3">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="type-subheading">Inward vs outward (14 days)</h2>
-                <Link
-                  href="/app/r02-value"
-                  className="text-[13px] font-bold text-[#0057A8] hover:text-[#005097] hover:underline"
-                >
-                  Reports
-                </Link>
-              </div>
-              {chartData.length === 0 ? (
-                <EmptyState
-                  title="No movements yet"
-                  description="Add an item and record your first receipt or sale."
-                  action={
-                    <Link
-                      href="/app/m01-item"
-                      className="inline-flex min-h-[44px] items-center rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097]"
-                    >
-                      Add first item
-                    </Link>
-                  }
-                />
-              ) : (
-                <div className="h-[260px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                      <XAxis
-                        dataKey="day"
-                        tick={{ fontSize: 12, fill: "#64748B", fontWeight: 600 }}
-                        axisLine={{ stroke: "#E2E8F0" }}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tick={{ fontSize: 12, fill: "#64748B", fontWeight: 600 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "#FFFFFF",
-                          border: "1px solid #E2E8F0",
-                          borderRadius: "14px",
-                          boxShadow: "0 10px 24px -8px rgba(15,23,42,0.12)",
-                          fontSize: "13px",
-                          fontWeight: 600,
-                        }}
-                      />
-                      <Bar dataKey="Inward" fill="#11664D" radius={[6, 6, 0, 0]} maxBarSize={48} />
-                      <Bar dataKey="Outward" fill="#0057A8" radius={[6, 6, 0, 0]} maxBarSize={48} />
-                    </BarChart>
-                  </ResponsiveContainer>
+          {/* Primary 2-Column Workspace: Main Sheet (2fr) + Action Rail (1fr) */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            {/* Left Main Column */}
+            <div className="min-w-0 space-y-4">
+              {/* 14-Day Stock Value Movement */}
+              <section className="rounded-[6px] border border-[#E2E2DD] bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEFEC] px-4 py-3">
+                  <div>
+                    <h2 className="text-[14px] font-semibold text-[#141517]">
+                      Daily movement (14 days)
+                    </h2>
+                    <p className="text-[12px] text-[#5A5F66] tabular-nums">
+                      Inward {formatInr(totalInward)} · Outward {formatInr(totalOutward)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11.5px] font-medium text-[#5A5F66]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-[2px] bg-[#0F4C81]" />
+                      Inward
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-[2px] bg-[#B4BDC6]" />
+                      Outward
+                    </span>
+                  </div>
                 </div>
-              )}
-            </section>
+                <div className="p-4">
+                  {chartData.length === 0 ? (
+                    <EmptyState
+                      title="No movements yet"
+                      description="Record your first receipt or invoice to see daily movement."
+                      action={
+                        <Link
+                          href="/app/m01-item"
+                          className="inline-flex h-8 items-center rounded-[5px] bg-[#0F4C81] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#0B3A63]"
+                        >
+                          Add item
+                        </Link>
+                      }
+                    />
+                  ) : (
+                    <div className="h-[220px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={chartData} barGap={2}>
+                          <CartesianGrid stroke="#EFEFEC" vertical={false} />
+                          <XAxis
+                            dataKey="day"
+                            tick={{ fontSize: 11, fill: "#5A5F66" }}
+                            axisLine={{ stroke: "#E2E2DD" }}
+                            tickLine={false}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 11, fill: "#5A5F66" }}
+                            axisLine={false}
+                            tickLine={false}
+                            width={52}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: "#16181D",
+                              border: "none",
+                              borderRadius: "4px",
+                              color: "#FFFFFF",
+                              fontSize: "12px",
+                            }}
+                            labelStyle={{ color: "#9BA3AE", marginBottom: 2 }}
+                          />
+                          <Bar dataKey="Inward" fill="#0F4C81" radius={[2, 2, 0, 0]} maxBarSize={20} />
+                          <Bar dataKey="Outward" fill="#B4BDC6" radius={[2, 2, 0, 0]} maxBarSize={20} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </div>
+              </section>
 
-            {/* Recent Transactions */}
-            <section className="rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)] sm:p-6 lg:col-span-2">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="type-subheading">Recent transactions</h2>
-                <Link
-                  href="/app/i02-history"
-                  className="text-[13px] font-bold text-[#0057A8] hover:text-[#005097] hover:underline"
-                >
-                  Ledger
-                </Link>
-              </div>
-              {data.recentDocuments.length === 0 ? (
-                <div className="rounded-[16px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-[14px] font-medium text-[#64748B]">
-                  No transactions yet.
+              {/* Recent Documents as a Real Ledger Table */}
+              <section className="rounded-[6px] border border-[#E2E2DD] bg-white overflow-hidden">
+                <div className="flex items-center justify-between border-b border-[#EFEFEC] px-4 py-3">
+                  <h2 className="text-[14px] font-semibold text-[#141517]">
+                    Recent documents
+                  </h2>
+                  <Link
+                    href="/app/i02-history"
+                    className="text-[12px] font-medium text-[#0F4C81] hover:underline"
+                  >
+                    View ledger
+                  </Link>
                 </div>
-              ) : (
-                <ul className="divide-y divide-[#E2E8F0]">
-                  {data.recentDocuments.map((doc) => (
-                    <li
-                      key={doc.id}
-                      className="flex items-center justify-between gap-3 py-3 text-[14px]"
+                {data.recentDocuments.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-[13px] text-[#5A5F66]">
+                    No documents posted yet.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[12.5px]">
+                      <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5A5F66]">
+                        <tr>
+                          <th className="px-4 py-2">Document</th>
+                          <th className="px-4 py-2">Type</th>
+                          <th className="px-4 py-2">Party</th>
+                          <th className="px-4 py-2">Date</th>
+                          <th className="px-4 py-2 text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EFEFEC]">
+                        {data.recentDocuments.map((doc) => (
+                          <tr key={doc.id} className="hover:bg-[#FAFAF8]">
+                            <td className="px-4 py-2.5 font-mono text-[12px] font-semibold text-[#141517]">
+                              {doc.number ?? "—"}
+                            </td>
+                            <td className="px-4 py-2.5 text-[#5A5F66]">
+                              {DOC_LABELS[doc.kind] ?? doc.kind}
+                            </td>
+                            <td className="px-4 py-2.5 text-[#22252A]">
+                              {doc.party_name ?? "—"}
+                            </td>
+                            <td className="px-4 py-2.5 text-[#5A5F66] tabular-nums">
+                              {doc.business_date}
+                            </td>
+                            <td className="px-4 py-2.5 text-right">
+                              <StatusPill
+                                tone={
+                                  doc.state === "posted" || doc.state === "closed"
+                                    ? "success"
+                                    : doc.state === "reversed"
+                                      ? "danger"
+                                      : "primary"
+                                }
+                              >
+                                {doc.state}
+                              </StatusPill>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* Right Docked Operational Rail */}
+            <div className="min-w-0 space-y-4">
+              <section className="rounded-[6px] border border-[#E2E2DD] bg-white p-4">
+                <h2 className="border-b border-[#EFEFEC] pb-2.5 text-[14px] font-semibold text-[#141517]">
+                  Pending actions
+                </h2>
+                <div className="mt-1 divide-y divide-[#EFEFEC]">
+                  <ActionQueueTile
+                    label="Out of stock"
+                    hint="Zero sellable quantity"
+                    count={data.kpis.outOfStockCount}
+                    href="/app/i09-reorder"
+                    tone={data.kpis.outOfStockCount > 0 ? "red" : "neutral"}
+                  />
+                  <ActionQueueTile
+                    label="Low stock"
+                    hint="Below reorder threshold"
+                    count={data.kpis.lowStockCount}
+                    href="/app/i09-reorder"
+                    tone={data.kpis.lowStockCount > 0 ? "copper" : "neutral"}
+                  />
+                  <ActionQueueTile
+                    label="Pending purchase orders"
+                    hint="Waiting for receipt"
+                    count={data.kpis.pendingPurchaseOrders}
+                    href="/app/p01-order"
+                    tone="neutral"
+                  />
+                  <ActionQueueTile
+                    label="Pending sales orders"
+                    hint="Waiting for dispatch"
+                    count={data.kpis.pendingSalesOrders}
+                    href="/app/s02-order"
+                    tone="neutral"
+                  />
+                  <ActionQueueTile
+                    label="Open job work"
+                    hint="Held at vendor"
+                    count={data.kpis.pendingJobWork}
+                    href="/app/j03-settlement"
+                    tone={data.kpis.pendingJobWork > 0 ? "copper" : "neutral"}
+                  />
+                  <ActionQueueTile
+                    label="Overdue tools"
+                    hint="Past check-in date"
+                    count={data.kpis.overdueToolReturns}
+                    href="/app/t03-checkin"
+                    tone={data.kpis.overdueToolReturns > 0 ? "red" : "neutral"}
+                  />
+                </div>
+              </section>
+
+              <section className="rounded-[6px] border border-[#E2E2DD] bg-white p-4">
+                <div className="mb-3 flex items-baseline justify-between border-b border-[#EFEFEC] pb-2.5">
+                  <h2 className="text-[14px] font-semibold text-[#141517]">
+                    Stock breakdown
+                  </h2>
+                  <Link
+                    href="/app/i01-balances"
+                    className="text-[12px] font-medium text-[#0F4C81] hover:underline"
+                  >
+                    Details
+                  </Link>
+                </div>
+                <SegmentedMeter
+                  segments={[
+                    {
+                      label: "Available",
+                      value: Number(data.kpis.availableQty),
+                      displayValue: formatQtyDisplay(data.kpis.availableQty),
+                      color: "#0F4C81",
+                    },
+                    {
+                      label: "Reserved",
+                      value: Number(data.kpis.reservedQty),
+                      displayValue: formatQtyDisplay(data.kpis.reservedQty),
+                      color: "#527DA0",
+                    },
+                    {
+                      label: "QC Hold",
+                      value: Number(data.kpis.holdQty),
+                      displayValue: formatQtyDisplay(data.kpis.holdQty),
+                      color: "#9A5B00",
+                    },
+                    {
+                      label: "In-Transit",
+                      value: Number(data.kpis.transitQty),
+                      displayValue: formatQtyDisplay(data.kpis.transitQty),
+                      color: "#8A9099",
+                    },
+                    {
+                      label: "Job Work",
+                      value: Number(data.kpis.vendorHeldQty),
+                      displayValue: formatQtyDisplay(data.kpis.vendorHeldQty),
+                      color: "#B42318",
+                    },
+                  ]}
+                />
+              </section>
+
+              {/* Quick Links List */}
+              <section className="rounded-[6px] border border-[#E2E2DD] bg-white p-4">
+                <h2 className="border-b border-[#EFEFEC] pb-2.5 text-[14px] font-semibold text-[#141517]">
+                  Quick entry
+                </h2>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {[
+                    { label: "Receive (GRN)", href: "/app/p02-receive" },
+                    { label: "Sales invoice", href: "/app/s06-invoice" },
+                    { label: "Issue material", href: "/app/i04-issue" },
+                    { label: "Stock transfer", href: "/app/i05-transfer" },
+                    { label: "Physical count", href: "/app/i07-count" },
+                    { label: "Record payment", href: "/app/f01-settlement" },
+                  ].map((q) => (
+                    <Link
+                      key={q.href}
+                      href={q.href}
+                      className="flex h-8 items-center justify-center rounded-[5px] border border-[#E2E2DD] bg-[#FAFAF8] px-2.5 text-[12px] font-medium text-[#22252A] hover:border-[#C9C9C2] hover:bg-white hover:text-[#0F4C81]"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-bold text-[#0F172A]">
-                          {doc.number ?? doc.kind}
-                        </p>
-                        <p className="truncate text-[12px] font-medium text-[#64748B]">
-                          {doc.party_name ?? doc.kind} · {doc.business_date}
-                        </p>
-                      </div>
-                      <StatusPill
-                        tone={
-                          doc.state === "posted" || doc.state === "closed"
-                            ? "success"
-                            : doc.state === "reversed"
-                              ? "danger"
-                              : "primary"
-                        }
-                      >
-                        {doc.state}
-                      </StatusPill>
-                    </li>
+                      {q.label}
+                    </Link>
                   ))}
-                </ul>
-              )}
-            </section>
+                </div>
+              </section>
+            </div>
           </div>
         </>
       ) : null}
+
       <SetupGuideModal
         open={guideOpen}
         onClose={closeGuide}

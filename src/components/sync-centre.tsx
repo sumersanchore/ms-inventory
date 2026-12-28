@@ -153,20 +153,20 @@ export function SyncCentreDrawer({
 
   return (
     <div
-      className="animate-ds-fade fixed inset-0 z-[80] flex justify-end bg-[#0F172A]/40 backdrop-blur-[2px]"
+      className="animate-ds-fade fixed inset-0 z-[80] flex justify-end bg-[#141517]/40 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-label="Sync Centre"
-        className="animate-ds-drawer flex h-full w-full max-w-md flex-col rounded-l-[28px] border-l border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[var(--shadow-popover)] overflow-y-auto"
+        className="animate-ds-drawer flex h-full w-full max-w-md flex-col rounded-l-[28px] border-l border-[#E2E2DD] bg-[#FFFFFF] p-6 shadow-[var(--shadow-popover)] overflow-y-auto"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+        <div className="flex items-center justify-between border-b border-[#E2E2DD] pb-4">
           <div>
-            <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#0F172A]">Sync Centre</h2>
-            <p className="text-[13px] font-medium text-[#64748B]">
+            <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#141517]">Sync Centre</h2>
+            <p className="text-[13px] font-medium text-[#5A5F66]">
               Encrypted device vault & replay queue
             </p>
           </div>
@@ -174,57 +174,57 @@ export function SyncCentreDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close sync centre"
-            className="flex h-10 w-10 items-center justify-center rounded-[12px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-[5px] text-[#5A5F66] hover:bg-[#EFEFEC] hover:text-[#141517] cursor-pointer"
           >
             <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </div>
 
         <div className="mt-5 flex-1 space-y-4">
-          <div className="rounded-[16px] border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-[14px]">
+          <div className="rounded-[6px] border border-[#E2E2DD] bg-[#FAFAF8] p-4 text-[14px]">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-[#0F172A]">{online ? "Connected" : "Offline"}</span>
+              <span className="font-bold text-[#141517]">{online ? "Connected" : "Offline"}</span>
               {vault ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[12px] font-bold text-[#11664D]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C5D6E6] bg-[#EEF3F8] px-2.5 py-0.5 text-[12px] font-bold text-[#0F4C81]">
                   <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
                   Ready offline · rev {vault.baseRev}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-[12px] font-bold text-[#92400E]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E7D1AE] bg-[#FBF5EB] px-2.5 py-0.5 text-[12px] font-bold text-[#9A5B00]">
                   <WifiOff className="h-3.5 w-3.5" strokeWidth={1.75} />
                   Not enrolled
                 </span>
               )}
             </div>
             {statusNote ? (
-              <p className="mt-2.5 text-[13px] font-medium text-[#64748B]">{statusNote}</p>
+              <p className="mt-2.5 text-[13px] font-medium text-[#5A5F66]">{statusNote}</p>
             ) : null}
           </div>
 
           {!vault ? (
             <form
               onSubmit={handleEnroll}
-              className="space-y-4 rounded-[18px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[var(--shadow-card)]"
+              className="space-y-4 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5"
             >
               <div>
-                <h3 className="text-[16px] font-bold tracking-[-0.02em] text-[#0F172A]">
+                <h3 className="text-[16px] font-bold tracking-[-0.02em] text-[#141517]">
                   Enable offline entry on this device
                 </h3>
-                <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#64748B]">
+                <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#5A5F66]">
                   Downloads a scoped baseline snapshot and wraps an AES-GCM vault in IndexedDB.
                   Never enable on shared devices.
                 </p>
               </div>
-              <label className="block text-[13px] font-bold text-[#0F172A]">
+              <label className="block text-[13px] font-bold text-[#141517]">
                 Device label
                 <input
                   required
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-[14px] font-medium text-[#1E293B] focus:border-[#0057A8] focus:outline-none focus:ring-4 focus:ring-[#0057A8]/12"
+                  className="mt-1.5 h-11 w-full rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-3.5 text-[14px] font-medium text-[#22252A] focus:border-[#0F4C81] focus:outline-none focus:ring-4 focus:ring-[#0F4C81]/12"
                 />
               </label>
-              <label className="flex items-start gap-2.5 text-[13px] font-medium text-[#64748B] cursor-pointer">
+              <label className="flex items-start gap-2.5 text-[13px] font-medium text-[#5A5F66] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={consent}
@@ -238,7 +238,7 @@ export function SyncCentreDrawer({
               <button
                 type="submit"
                 disabled={busy || !online || !consent}
-                className="min-h-[44px] w-full rounded-[12px] bg-[#0057A8] px-4 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] disabled:opacity-50 cursor-pointer"
+                className="min-h-[44px] w-full rounded-[5px] bg-[#0F4C81] px-4 text-[14px] font-semibold text-white hover:bg-[#0B3A63] disabled:opacity-50 cursor-pointer"
               >
                 {busy ? "Enrolling..." : "Enable offline entry"}
               </button>
@@ -246,23 +246,23 @@ export function SyncCentreDrawer({
           ) : (
             <>
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 shadow-[var(--shadow-card)]">
-                  <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#0F172A] tabular-nums">
+                <div className="rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-3.5">
+                  <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#141517] tabular-nums">
                     {pendingCount}
                   </p>
-                  <p className="text-[12px] font-bold text-[#64748B]">Pending</p>
+                  <p className="text-[12px] font-bold text-[#5A5F66]">Pending</p>
                 </div>
-                <div className="rounded-[16px] border border-[#FECACA] bg-[#FEF2F2] p-3.5">
-                  <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#D32F2F] tabular-nums">
+                <div className="rounded-[6px] border border-[#F0C9C6] bg-[#FDF2F1] p-3.5">
+                  <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#B42318] tabular-nums">
                     {conflictCount}
                   </p>
-                  <p className="text-[12px] font-bold text-[#B71C1C]">Needs review</p>
+                  <p className="text-[12px] font-bold text-[#911C13]">Needs review</p>
                 </div>
-                <div className="rounded-[16px] border border-[#A7F3D0] bg-[#ECFDF5] p-3.5">
-                  <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#11664D] tabular-nums">
+                <div className="rounded-[6px] border border-[#C5D6E6] bg-[#EEF3F8] p-3.5">
+                  <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#0F4C81] tabular-nums">
                     {appliedCount}
                   </p>
-                  <p className="text-[12px] font-bold text-[#11664D]">Confirmed</p>
+                  <p className="text-[12px] font-bold text-[#0F4C81]">Confirmed</p>
                 </div>
               </div>
 
@@ -270,7 +270,7 @@ export function SyncCentreDrawer({
                 type="button"
                 onClick={() => void syncNow()}
                 disabled={busy || !online}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0057A8] px-4 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[5px] bg-[#0F4C81] px-4 text-[14px] font-semibold text-white hover:bg-[#0B3A63] disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw
                   className={`h-4 w-4 ${busy ? "animate-spin" : ""}`}
@@ -281,38 +281,38 @@ export function SyncCentreDrawer({
 
               <div className="space-y-2.5">
                 {entries.length === 0 ? (
-                  <p className="rounded-[16px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center text-[13px] font-medium text-[#64748B]">
+                  <p className="rounded-[6px] border border-dashed border-[#C9C9C2] bg-[#FAFAF8] p-5 text-center text-[13px] font-medium text-[#5A5F66]">
                     No queued commands on this device.
                   </p>
                 ) : (
                   entries.map((entry) => (
                     <div
                       key={entry.id}
-                      className="rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-[13px] shadow-[var(--shadow-card)]"
+                      className="rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-4 text-[13px]"
                     >
-                      <div className="flex items-center justify-between gap-2 font-bold text-[#0F172A]">
+                      <div className="flex items-center justify-between gap-2 font-bold text-[#141517]">
                         <span className="truncate font-mono text-[12px]">
                           TEMP-{entry.id.slice(0, 6).toUpperCase()} · {entry.type}
                         </span>
                         <span
                           className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${
                             entry.state === "applied"
-                              ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#11664D]"
+                              ? "border-[#C5D6E6] bg-[#EEF3F8] text-[#0F4C81]"
                               : entry.state === "pending"
-                                ? "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
-                                : "border-[#FECACA] bg-[#FEF2F2] text-[#B71C1C]"
+                                ? "border-[#E7D1AE] bg-[#FBF5EB] text-[#9A5B00]"
+                                : "border-[#F0C9C6] bg-[#FDF2F1] text-[#911C13]"
                           }`}
                         >
                           {entry.state}
                         </span>
                       </div>
                       {entry.officialNumber ? (
-                        <p className="mt-1.5 font-semibold text-[#11664D]">
+                        <p className="mt-1.5 font-semibold text-[#0F4C81]">
                           Confirmed: {entry.officialNumber}
                         </p>
                       ) : null}
                       {entry.replyMessage ? (
-                        <p className="mt-1.5 font-medium text-[#B71C1C]">
+                        <p className="mt-1.5 font-medium text-[#911C13]">
                           {entry.replyCode}: {entry.replyMessage}
                         </p>
                       ) : null}
@@ -324,11 +324,11 @@ export function SyncCentreDrawer({
           )}
         </div>
 
-        <div className="mt-5 border-t border-[#E2E8F0] pt-4">
+        <div className="mt-5 border-t border-[#E2E2DD] pt-4">
           <Link
             href="/app/a06-quick"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0057A8] hover:text-[#005097]"
+            className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0F4C81] hover:text-[#0B3A63]"
           >
             Open Quick Entry (A06)
             <ArrowRight className="h-4 w-4" strokeWidth={1.75} />

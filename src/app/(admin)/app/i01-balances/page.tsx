@@ -4,6 +4,7 @@ import React, { useCallback, useState } from "react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import Link from "next/link";
 import { PageHeader, StatusPill, formatInr, formatQtyDisplay } from "@/components/primitives";
+import { BentoCard, SegmentedMeter, HealthRing } from "@/components/bento-visuals";
 import { DataTable, type ColumnDef } from "@/components/data-table";
 
 interface StockRow {
@@ -61,6 +62,17 @@ export default function StockExplorerPage() {
 
   const filtered = bucketFilter === "all" ? rows : rows.filter((r) => r.bucket === bucketFilter);
 
+  const sellableQty = rows.filter((r) => r.bucket === "sellable").reduce((s, r) => s + Number(r.qty), 0);
+  const reservedQty = rows.reduce((s, r) => s + Number(r.reserved), 0);
+  const holdQty = rows.filter((r) => r.bucket === "hold").reduce((s, r) => s + Number(r.qty), 0);
+  const otherQty = rows
+    .filter((r) => r.bucket !== "sellable" && r.bucket !== "hold")
+    .reduce((s, r) => s + Number(r.qty), 0);
+  const totalValue = rows.reduce((s, r) => s + Number(r.qty) * Number(r.avg_cost), 0);
+  const blockedCount = rows.filter((r) => r.blocked).length;
+  const sellablePct =
+    rows.length > 0 ? Math.round(((rows.length - blockedCount) / rows.length) * 100) : 100;
+
   const columns: ColumnDef<StockRow>[] = [
     {
       key: "item",
@@ -70,8 +82,8 @@ export default function StockExplorerPage() {
       csvValue: (r) => `${r.sku} ${r.name}`,
       render: (r) => (
         <div>
-          <p className="font-bold text-[#0F172A]">{r.name}</p>
-          <p className="font-mono text-[12px] text-[#64748B]">
+          <p className="font-bold text-[#141517]">{r.name}</p>
+          <p className="font-mono text-[12px] text-[#5A5F66]">
             {r.sku}
             {r.tracking_code ? ` · ${r.tracking_code}` : ""}
           </p>
@@ -85,7 +97,7 @@ export default function StockExplorerPage() {
       render: (r) => (
         <span className="font-medium">
           {r.location_code}{" "}
-          <span className="text-[12px] text-[#64748B]">{r.warehouse_name ?? ""}</span>
+          <span className="text-[12px] text-[#5A5F66]">{r.warehouse_name ?? ""}</span>
         </span>
       ),
     },
@@ -135,7 +147,7 @@ export default function StockExplorerPage() {
       sortValue: (r) => Number(r.available),
       csvValue: (r) => r.available,
       render: (r) => (
-        <span className="font-bold text-[#11664D]">{formatQtyDisplay(r.available)}</span>
+        <span className="font-bold text-[#0F4C81]">{formatQtyDisplay(r.available)}</span>
       ),
     },
     {
@@ -153,7 +165,7 @@ export default function StockExplorerPage() {
       render: (r) => (
         <Link
           href={`/app/i02-history?itemId=${r.item_id}`}
-          className="text-[13px] font-bold text-[#0057A8] hover:text-[#005097] hover:underline"
+          className="text-[13px] font-bold text-[#0F4C81] hover:text-[#0B3A63] hover:underline"
         >
           Ledger
         </Link>
@@ -165,22 +177,55 @@ export default function StockExplorerPage() {
     <div className="space-y-6">
       <PageHeader
         screenId="I01"
-        title="Stock explorer"
+        title="Current Stock"
         subtitle={
           asOf
-            ? `Confirmed balances as of ${new Date(asOf).toLocaleString()} · Sellable, Reserved, Hold, Transit & Custody kept distinct.`
-            : "Per-bucket confirmed inventory."
+            ? `Confirmed stock as of ${new Date(asOf).toLocaleString()} — sellable, reserved, on-hold & in-transit shown separately.`
+            : "Live stock across all warehouses and storage buckets."
         }
         offlineMode="Cached"
         actions={
           <Link
             href="/app/i02-history"
-            className="inline-flex min-h-[44px] items-center rounded-[12px] bg-[#0057A8] px-5 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097]"
+            className="inline-flex min-h-[42px] items-center rounded-[5px] bg-[#0F4C81] px-4 text-[13.5px] font-semibold text-white hover:bg-[#0B3A63]"
           >
             View ledger
           </Link>
         }
       />
+
+      {!loading && !error && rows.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <BentoCard variant="soft" title="Live Carrying Value" className="lg:col-span-4">
+            <p className="text-[26px] font-bold leading-none tracking-[-0.02em] text-[#141517] tabular-nums">
+              {formatInr(totalValue)}
+            </p>
+            <p className="mt-2 text-[12px] text-[#5A5F66]">
+              Across <span className="font-semibold text-[#141517]">{rows.length}</span> stock positions
+            </p>
+          </BentoCard>
+          <BentoCard eyebrow="Bucket Split" className="lg:col-span-5">
+            <SegmentedMeter
+              segments={[
+                { label: "Sellable", value: sellableQty, displayValue: formatQtyDisplay(sellableQty), color: "#0F4C81" },
+                { label: "Reserved", value: reservedQty, displayValue: formatQtyDisplay(reservedQty), color: "#1B5C7A" },
+                { label: "Hold", value: holdQty, displayValue: formatQtyDisplay(holdQty), color: "#9A5B00" },
+                { label: "Other", value: otherQty, displayValue: formatQtyDisplay(otherQty), color: "#7E8B99" },
+              ]}
+            />
+          </BentoCard>
+          <BentoCard eyebrow="Release Status" className="lg:col-span-3">
+            <HealthRing
+              percent={sellablePct}
+              label={blockedCount === 0 ? "All clear" : `${blockedCount} blocked`}
+              hint="Non-blocked stock lines"
+              tone={blockedCount === 0 ? "emerald" : "copper"}
+              size={84}
+            />
+          </BentoCard>
+        </div>
+      )}
+
       <DataTable
         rows={filtered}
         columns={columns}
@@ -193,7 +238,7 @@ export default function StockExplorerPage() {
             aria-label="Filter by stock bucket"
             value={bucketFilter}
             onChange={(e) => setBucketFilter(e.target.value)}
-            className="h-11 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-[14px] font-semibold text-[#1E293B] focus:border-[#0057A8] focus:outline-none focus:ring-4 focus:ring-[#0057A8]/12"
+            className="h-11 rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-3.5 text-[14px] font-semibold text-[#22252A] focus:border-[#0F4C81] focus:outline-none focus:ring-4 focus:ring-[#0F4C81]/12"
           >
             <option value="all">All buckets</option>
             <option value="sellable">Sellable</option>
@@ -205,8 +250,8 @@ export default function StockExplorerPage() {
             <option value="scrap">Scrap</option>
           </select>
         }
-        emptyTitle="No confirmed stock balances yet"
-        emptyDescription="Post an opening balance (M12) or receive goods (I03 / P02) to see live warehouse balances."
+        emptyTitle="No stock balances yet"
+        emptyDescription="Add opening stock or receive a purchase to see live quantities here."
       />
     </div>
   );

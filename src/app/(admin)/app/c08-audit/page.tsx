@@ -33,14 +33,14 @@ export default function DataAuditPage() {
         title="Data export & audit"
         subtitle="Inspect immutable audit events and export tenant-scoped data snapshots."
         offlineMode="Online"
-        actions={<button type="button" onClick={() => void exportAll()} className="inline-flex h-9 items-center gap-1.5 rounded-[12px] bg-[#0057A8] px-4 text-[13px] font-medium text-white"><Download className="h-4 w-4" /> Export data</button>}
+        actions={<button type="button" onClick={() => void exportAll()} className="inline-flex h-9 items-center gap-1.5 rounded-[5px] bg-[#0F4C81] px-4 text-[13px] font-medium text-white"><Download className="h-4 w-4" /> Export data</button>}
       />
       <div className="ds-table-wrap">
         <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B]"><tr><th className="px-5 py-3.5">Action</th><th className="px-5 py-3.5">Subject</th><th className="px-5 py-3.5">Reason</th><th className="px-5 py-3.5">Time</th></tr></thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
-            {audits.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#64748B]">No audit events recorded yet.</td></tr> : audits.map((a) => (
-              <tr key={a.id} className="hover:bg-[#F8FAFC] transition-colors"><td className="px-5 py-3.5 font-mono text-[12px]">{a.action}</td><td className="px-5 py-3.5 font-mono text-[11px]">{a.subject}</td><td className="px-5 py-3.5">{a.reason ?? "—"}</td><td className="px-5 py-3.5 text-[12px] text-[#64748B]">{new Date(a.at_time).toLocaleString()}</td></tr>
+          <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66]"><tr><th className="px-5 py-3.5">Action</th><th className="px-5 py-3.5">Subject</th><th className="px-5 py-3.5">Reason</th><th className="px-5 py-3.5">Time</th></tr></thead>
+          <tbody className="divide-y divide-[#E2E2DD]">
+            {audits.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#5A5F66]">No audit events recorded yet.</td></tr> : audits.map((a) => (
+              <tr key={a.id} className="hover:bg-[#FAFAF8] transition-colors"><td className="px-5 py-3.5 font-mono text-[12px]">{a.action}</td><td className="px-5 py-3.5 font-mono text-[11px]">{a.subject}</td><td className="px-5 py-3.5">{a.reason ?? "—"}</td><td className="px-5 py-3.5 text-[12px] text-[#5A5F66]">{new Date(a.at_time).toLocaleString()}</td></tr>
             ))}
           </tbody>
         </table>

@@ -10,17 +10,17 @@ export interface StatusBannerProps {
 }
 
 const TONE_STYLES: Record<StatusBannerProps["tone"], string> = {
-  info: "border-[#BFDBFE] bg-[#EFF6FF] text-[#0F172A]",
-  success: "border-[#A7F3D0] bg-[#ECFDF5] text-[#11664D]",
-  error: "border-[#FECACA] bg-[#FEF2F2] text-[#B71C1C]",
-  offline: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
+  info: "border-[#C5D6E6] bg-[#EEF3F8] text-[#141517]",
+  success: "border-[#C5D6E6] bg-[#EEF3F8] text-[#0F4C81]",
+  error: "border-[#F0C9C6] bg-[#FDF2F1] text-[#911C13]",
+  offline: "border-[#E7D1AE] bg-[#FBF5EB] text-[#9A5B00]",
 };
 
 const ICON_BOX: Record<StatusBannerProps["tone"], string> = {
-  info: "bg-[#DBEAFE] text-[#0057A8]",
-  success: "bg-[#D1FAE5] text-[#11664D]",
-  error: "bg-[#FEE2E2] text-[#D32F2F]",
-  offline: "bg-[#FEF3C7] text-[#92400E]",
+  info: "bg-[#DCE6F0] text-[#0F4C81]",
+  success: "bg-[#D1FAE5] text-[#0F4C81]",
+  error: "bg-[#FEE2E2] text-[#B42318]",
+  offline: "bg-[#FEF3C7] text-[#9A5B00]",
 };
 
 export function StatusBanner({
@@ -42,14 +42,14 @@ export function StatusBanner({
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-3 rounded-[16px] border p-4 text-[14px] font-medium",
+        "flex items-start gap-3 rounded-[6px] border p-4 text-[14px] font-medium",
         TONE_STYLES[tone],
         className,
       )}
     >
       <span
         className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px]",
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-[5px]",
           ICON_BOX[tone],
         )}
       >

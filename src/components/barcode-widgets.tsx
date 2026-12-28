@@ -19,7 +19,7 @@ export function QRCodePreview({ value, size = 128 }: { value: string; size?: num
     return (
       <div
         style={{ width: size, height: size }}
-        className="flex items-center justify-center rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold text-[#64748B]"
+        className="flex items-center justify-center rounded-[5px] border border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold text-[#5A5F66]"
       >
         QR
       </div>
@@ -32,7 +32,7 @@ export function QRCodePreview({ value, size = 128 }: { value: string; size?: num
       alt={`QR code for ${value}`}
       width={size}
       height={size}
-      className="rounded-[14px] border border-[#E2E8F0] bg-[#FFFFFF] p-2 shadow-[var(--shadow-card)]"
+      className="rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] p-2"
     />
   );
 }
@@ -58,7 +58,7 @@ export function Code128Preview({ value }: { value: string }) {
     <svg
       ref={svgRef}
       aria-label={`Barcode for ${value}`}
-      className="max-w-full rounded-[12px] bg-[#FFFFFF] p-1"
+      className="max-w-full rounded-[5px] bg-[#FFFFFF] p-1"
     />
   );
 }
@@ -161,7 +161,7 @@ export function BarcodeScannerInput({
             }
           }}
           placeholder={placeholder}
-          className="h-11 flex-1 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-[14px] font-medium text-[#1E293B] placeholder:text-[#94A3B8] focus:border-[#0057A8] focus:outline-none focus:ring-4 focus:ring-[#0057A8]/12"
+          className="h-11 flex-1 rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-3.5 text-[14px] font-medium text-[#22252A] placeholder:text-[#94A3B8] focus:border-[#0F4C81] focus:outline-none focus:ring-4 focus:ring-[#0F4C81]/12"
         />
         <div className="flex gap-2.5">
           <button
@@ -172,7 +172,7 @@ export function BarcodeScannerInput({
                 setValue("");
               }
             }}
-            className="min-h-[44px] flex-1 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC] sm:flex-none cursor-pointer"
+            className="min-h-[44px] flex-1 rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#22252A] hover:bg-[#FAFAF8] sm:flex-none cursor-pointer"
           >
             Lookup
           </button>
@@ -180,7 +180,7 @@ export function BarcodeScannerInput({
             type="button"
             onClick={() => void toggleCamera()}
             aria-label="Toggle camera scanner"
-            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-[#0057A8] px-4 text-[14px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] sm:flex-none cursor-pointer"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[5px] bg-[#0F4C81] px-4 text-[14px] font-semibold text-white hover:bg-[#0B3A63] sm:flex-none cursor-pointer"
           >
             {cameraActive ? (
               <CameraOff className="h-4 w-4" strokeWidth={1.75} />
@@ -192,12 +192,12 @@ export function BarcodeScannerInput({
         </div>
       </div>
       {cameraError ? (
-        <p className="rounded-[12px] border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-[13px] font-medium text-[#92400E]">
+        <p className="rounded-[5px] border border-[#E7D1AE] bg-[#FBF5EB] px-3.5 py-2.5 text-[13px] font-medium text-[#9A5B00]">
           {cameraError}
         </p>
       ) : null}
       {cameraActive && (
-        <div className="overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-[#0F172A]">
+        <div className="overflow-hidden rounded-[6px] border border-[#E2E2DD] bg-[#141517]">
           <video ref={videoRef} playsInline muted className="h-48 w-full object-cover" />
         </div>
       )}

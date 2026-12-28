@@ -95,7 +95,7 @@ export default function BusinessSetupPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-[14px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[14px] font-semibold text-[#B71C1C]"
+          className="rounded-[5px] border border-[#F0C9C6] bg-[#FDF2F1] px-4 py-3 text-[14px] font-semibold text-[#911C13]"
         >
           {error}
         </div>
@@ -103,7 +103,7 @@ export default function BusinessSetupPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="divide-y divide-[#E2E8F0] overflow-hidden rounded-[20px] border border-[#E2E8F0] bg-[#FFFFFF] shadow-[var(--shadow-card)]"
+        className="divide-y divide-[#E2E2DD] overflow-hidden rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF]"
       >
         <section className="space-y-4 p-6">
           <h2 className="type-subheading">Company details</h2>
@@ -191,7 +191,7 @@ export default function BusinessSetupPage() {
             ].map((m) => (
               <label
                 key={m.key}
-                className="flex min-h-[44px] items-center gap-2.5 rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-[14px] font-semibold text-[#1E293B] hover:border-[#0057A8]/40 cursor-pointer"
+                className="flex min-h-[44px] items-center gap-2.5 rounded-[5px] border border-[#E2E2DD] bg-[#FAFAF8] px-4 text-[14px] font-semibold text-[#22252A] hover:border-[#0F4C81]/40 cursor-pointer"
               >
                 <input
                   type="checkbox"
@@ -205,11 +205,11 @@ export default function BusinessSetupPage() {
           </div>
         </section>
 
-        <div className="flex justify-end bg-[#F8FAFC] px-6 py-4">
+        <div className="flex justify-end bg-[#FAFAF8] px-6 py-4">
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-[12px] bg-[#0057A8] px-6 text-[15px] font-semibold text-white shadow-[var(--shadow-btn-blue)] hover:bg-[#005097] disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-[5px] bg-[#0F4C81] px-6 text-[15px] font-semibold text-white hover:bg-[#0B3A63] disabled:opacity-50 cursor-pointer"
           >
             {busy ? "Saving..." : "Save company"}
             <ArrowRight className="h-4 w-4" strokeWidth={2} />

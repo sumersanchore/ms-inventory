@@ -111,7 +111,7 @@ export function DataTable<T extends { id: string }>({
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <div className="relative w-full sm:w-80">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A5F66]"
               strokeWidth={1.75}
             />
             <input
@@ -122,20 +122,20 @@ export function DataTable<T extends { id: string }>({
                 setPage(0);
               }}
               placeholder={searchPlaceholder}
-              className="h-11 w-full rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] pl-10 pr-3.5 text-[14px] font-medium text-[#1E293B] placeholder:text-[#94A3B8] shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus:border-[#0057A8] focus:outline-none focus:ring-4 focus:ring-[#0057A8]/12"
+              className="h-11 w-full rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] pl-10 pr-3.5 text-[14px] font-medium text-[#22252A] placeholder:text-[#94A3B8] shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus:border-[#0F4C81] focus:outline-none focus:ring-4 focus:ring-[#0F4C81]/12"
             />
           </div>
           {filterSlot}
         </div>
         <div className="flex items-center gap-2.5">
-          <span className="rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1 text-[12px] font-bold text-[#64748B] tabular-nums">
+          <span className="rounded-full border border-[#E2E2DD] bg-[#FFFFFF] px-3 py-1 text-[12px] font-bold text-[#5A5F66] tabular-nums">
             {filtered.length} {filtered.length === 1 ? "record" : "records"}
           </span>
           {exportName && columns.some((c) => c.csvValue) && (
             <button
               type="button"
               onClick={exportCsv}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] px-4 text-[14px] font-semibold text-[#22252A] shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#C9C9C2] hover:bg-[#FAFAF8] cursor-pointer"
             >
               <Download className="h-4 w-4" strokeWidth={1.75} />
               CSV
@@ -164,11 +164,11 @@ export function DataTable<T extends { id: string }>({
           <div className="hidden sm:block ds-table-wrap">
             <table className="w-full border-collapse text-left text-[14px]">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC]">
+                <tr className="border-b border-[#E2E2DD] bg-[#FAFAF8]">
                   {columns.map((col) => (
                     <th
                       key={col.key}
-                      className={`px-5 py-3.5 text-[12px] font-bold uppercase tracking-[0.04em] text-[#64748B] whitespace-nowrap ${
+                      className={`px-5 py-3.5 text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66] whitespace-nowrap ${
                         col.align === "right" ? "text-right" : "text-left"
                       }`}
                     >
@@ -183,7 +183,7 @@ export function DataTable<T extends { id: string }>({
                               setSortDir("asc");
                             }
                           }}
-                          className="inline-flex items-center gap-1.5 uppercase tracking-[0.04em] hover:text-[#0F172A] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 uppercase tracking-[0.04em] hover:text-[#141517] cursor-pointer"
                         >
                           {col.header}
                           <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -195,19 +195,19 @@ export function DataTable<T extends { id: string }>({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E2E2DD]">
                 {slice.map((row) => (
                   <tr
                     key={row.id}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    className={`transition-colors duration-150 hover:bg-[#F8FAFC] ${
+                    className={`transition-colors duration-150 hover:bg-[#FAFAF8] ${
                       onRowClick ? "cursor-pointer" : ""
                     }`}
                   >
                     {columns.map((col) => (
                       <td
                         key={col.key}
-                        className={`px-5 py-3.5 align-middle font-medium text-[#1E293B] ${
+                        className={`px-5 py-3.5 align-middle font-medium text-[#22252A] ${
                           col.align === "right" ? "text-right tabular-nums" : "text-left"
                         }`}
                       >
@@ -226,8 +226,8 @@ export function DataTable<T extends { id: string }>({
               <div
                 key={row.id}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[var(--shadow-card)] space-y-2 ${
-                  onRowClick ? "cursor-pointer active:bg-[#F8FAFC]" : ""
+                className={`rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-4 space-y-2 ${
+                  onRowClick ? "cursor-pointer active:bg-[#FAFAF8]" : ""
                 }`}
               >
                 {columns
@@ -237,12 +237,12 @@ export function DataTable<T extends { id: string }>({
                       key={col.key}
                       className={
                         idx === 0
-                          ? "font-bold text-[15px] text-[#0F172A]"
-                          : "flex items-center justify-between gap-3 border-t border-[#F1F5F9] pt-2 text-[14px]"
+                          ? "font-bold text-[15px] text-[#141517]"
+                          : "flex items-center justify-between gap-3 border-t border-[#EFEFEC] pt-2 text-[14px]"
                       }
                     >
                       {idx > 0 && (
-                        <span className="text-[12px] font-bold text-[#64748B]">{col.header}</span>
+                        <span className="text-[12px] font-bold text-[#5A5F66]">{col.header}</span>
                       )}
                       <span
                         className={`font-medium ${
@@ -258,7 +258,7 @@ export function DataTable<T extends { id: string }>({
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2 text-[13px] font-semibold text-[#64748B]">
+            <div className="flex items-center justify-between pt-2 text-[13px] font-semibold text-[#5A5F66]">
               <span className="tabular-nums">
                 Page {safePage + 1} of {totalPages}
               </span>
@@ -268,7 +268,7 @@ export function DataTable<T extends { id: string }>({
                   disabled={safePage === 0}
                   aria-label="Previous page"
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] text-[#1E293B] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] text-[#22252A] hover:bg-[#FAFAF8] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -277,7 +277,7 @@ export function DataTable<T extends { id: string }>({
                   disabled={safePage >= totalPages - 1}
                   aria-label="Next page"
                   onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] text-[#1E293B] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-[5px] border border-[#E2E2DD] bg-[#FFFFFF] text-[#22252A] hover:bg-[#FAFAF8] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                 </button>
