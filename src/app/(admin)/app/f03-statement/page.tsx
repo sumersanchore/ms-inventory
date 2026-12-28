@@ -178,11 +178,10 @@ export default function PartyStatementPage() {
               key={c.id}
               type="button"
               onClick={() => setSideFilter(c.id)}
-              className={`h-8 rounded-[4px] border px-3 text-[12px] font-semibold cursor-pointer ${
-                sideFilter === c.id
-                  ? "border-[#0F4C81] bg-[#0F4C81] text-white"
-                  : "border-[#E2E2DD] bg-[#FAFAF8] text-[#4B5057] hover:bg-white"
-              }`}
+              className={`h-8 rounded-[4px] border px-3 text-[12px] font-semibold cursor-pointer ${sideFilter === c.id
+                ? "border-[#0F4C81] bg-[#0F4C81] text-white"
+                : "border-[#E2E2DD] bg-[#FAFAF8] text-[#4B5057] hover:bg-white"
+                }`}
             >
               {c.label}
             </button>
