@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireOwnerCompany, runInTenantTx } from "@/server/auth";
+import { runInTenantTx } from "@/server/auth";
+import { requireModulePermission } from "@/server/rbac";
 import { AppError, handleApiError, parseJsonBody, todayInTimezone } from "@/server/api";
 import {
   advanceStreamRevision,
@@ -22,7 +23,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const auth = await requireOwnerCompany(req);
+  const auth = await requireModulePermission(req, "purchases", "view");
   if (!auth.ok) return auth.response;
   try {
     const data = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
@@ -115,10 +116,15 @@ const schema = z.discriminatedUnion("action", [
     amount: z.string(),
     notes: z.string().max(300).optional(),
   }),
+  z.strictObject({
+    action: z.literal("doc_cancel"),
+    docId: z.string().uuid(),
+    reason: z.string().trim().max(300).default("Cancelled by owner"),
+  }),
 ]);
 
 export async function POST(req: NextRequest) {
-  const auth = await requireOwnerCompany(req, { requireWrite: true });
+  const auth = await requireModulePermission(req, "purchases", "create", { requireWrite: true });
   if (!auth.ok) return auth.response;
   const parsed = await parseJsonBody(req, schema);
   if (!parsed.ok) return parsed.response;
@@ -237,6 +243,129 @@ export async function POST(req: NextRequest) {
         await client.query(`INSERT INTO inv.doc_line (company_id, id, doc_id, pos, item_id, unit_id, entered, base_qty, factor, rate, net) VALUES ($1,$2,$3,1,$4,$5,$6,$6,1,$7,$8)`, [auth.session.companyId, lineId, docId, d.itemId, item.base_unit_id, q6(qty), q6(d.rate), m2(qty.mul(D(d.rate)))]);
         await applyMovementLeg(client, auth.session.companyId, rev, 1, { lineId, itemId: d.itemId, keyId: key.id, locationId: locId, deltaQty: q6(qty.neg()), affectsOwnedCost: true });
         return { documentId: docId, number: num, rev };
+      }
+
+      if (d.action === "doc_cancel") {
+        const doc = (
+          await client.query<{ id: string; state: string; number: string | null }>(
+            "SELECT id, state, number FROM inv.document WHERE company_id = $1 AND id = $2 FOR UPDATE",
+            [auth.session.companyId, d.docId],
+          )
+        ).rows[0];
+        if (!doc) throw new AppError("DOC_NOT_FOUND", "Document not found.", 404);
+        if (doc.state === "cancelled" || doc.state === "reversed") {
+          throw new AppError("ALREADY_CANCELLED", "Document is already cancelled.", 409);
+        }
+        const paidCheck = await client.query<{ paid: string }>(
+          `SELECT coalesce(sum(a.amount), 0)::text AS paid
+           FROM inv.allocation a
+           WHERE a.company_id = $1 AND (a.debit_doc = $2 OR a.credit_doc = $2) AND a.voids IS NULL
+             AND NOT EXISTS (SELECT 1 FROM inv.allocation v WHERE v.company_id = a.company_id AND v.voids = a.id)`,
+          [auth.session.companyId, d.docId],
+        );
+        if (D(paidCheck.rows[0]?.paid ?? "0").gt(0)) {
+          throw new AppError("HAS_PAYMENTS", "Cannot cancel a document that has payments or credits allocated. Reverse the allocation first.", 409);
+        }
+
+        // 1. Reverse any stock movement legs posted by this purchase document
+        const origLegs = (
+          await client.query<{
+            line_id: string;
+            item_id: string;
+            key_id: string;
+            location_id: string;
+            delta: string;
+            value_delta: string;
+          }>(
+            `SELECT m.line_id, m.item_id, m.key_id, m.location_id, m.delta::text, m.value_delta::text
+             FROM inv.movement m
+             JOIN inv.doc_line dl ON dl.company_id = m.company_id AND dl.id = m.line_id
+             WHERE m.company_id = $1 AND dl.doc_id = $2
+             ORDER BY m.rev, m.leg`,
+            [auth.session.companyId, d.docId],
+          )
+        ).rows;
+        let rev: string | undefined;
+        let reversedLegs = 0;
+        if (origLegs.length > 0) {
+          rev = await advanceStreamRevision(
+            client,
+            auth.session.companyId,
+            cmdId,
+            lock.deviceId,
+            auth.session.principalId,
+            "doc_cancel_reverse",
+            hash,
+            { status: "applied", documentId: d.docId, number: doc.number },
+            [{ type: "document", id: d.docId }],
+          );
+          let legNo = 1;
+          for (const leg of origLegs) {
+            const origDelta = D(leg.delta);
+            const revDelta = origDelta.neg();
+            const unitCost = origDelta.eq(0)
+              ? "0"
+              : q6(D(leg.value_delta).div(origDelta).abs());
+            await applyMovementLeg(client, auth.session.companyId, rev, legNo++, {
+              lineId: leg.line_id,
+              itemId: leg.item_id,
+              keyId: leg.key_id,
+              locationId: leg.location_id,
+              deltaQty: q6(revDelta),
+              unitCost,
+              affectsOwnedCost: true,
+            });
+            reversedLegs++;
+          }
+        }
+
+        // 2. If this posted bill opened an AP balance, offset it with a linked reversal credit
+        const openRow = (
+          await client.query<{ party_id: string; side: string; amount: string }>(
+            "SELECT party_id, side, amount::text FROM inv.open_amount WHERE company_id = $1 AND doc_id = $2 FOR UPDATE",
+            [auth.session.companyId, d.docId],
+          )
+        ).rows[0];
+        let apReversed = false;
+        if (openRow && openRow.side === "AP") {
+          const creditDocId = newUuid();
+          const creditNum = await nextDocNumber(client, auth.session.companyId, "vendor_credit", day);
+          await client.query(
+            `INSERT INTO inv.document (company_id, id, kind, state, number, business_date, party_id, reverses_id, source_cmd, snapshot, posted_at)
+             VALUES ($1,$2,'vendor_credit','posted',$3,$4,$5,$6,$7,$8::jsonb,clock_timestamp())`,
+            [
+              auth.session.companyId,
+              creditDocId,
+              creditNum,
+              day,
+              openRow.party_id,
+              d.docId,
+              cmdId,
+              JSON.stringify({ autoCancelReversal: true, cancelledDocNumber: doc.number, reason: d.reason }),
+            ],
+          );
+          await client.query(
+            "INSERT INTO inv.open_amount (company_id, doc_id, party_id, side, amount, due_on) VALUES ($1,$2,$3,'supplier_credit',$4,$5)",
+            [auth.session.companyId, creditDocId, openRow.party_id, openRow.amount, day],
+          );
+          await client.query(
+            `INSERT INTO inv.allocation (company_id, party_id, debit_doc, credit_doc, settlement_doc, amount)
+             VALUES ($1,$2,$3,$4,$4,$5)`,
+            [auth.session.companyId, openRow.party_id, d.docId, creditDocId, openRow.amount],
+          );
+          apReversed = true;
+        }
+
+        await client.query(
+          `UPDATE inv.document
+           SET state = 'cancelled',
+               snapshot = coalesce(snapshot, '{}'::jsonb) || jsonb_build_object('cancelReason', $3::text, 'cancelledAt', now()::text, 'reversedLegs', $4::int, 'apReversed', $5::boolean),
+               version = version + 1
+           WHERE company_id = $1 AND id = $2`,
+          [auth.session.companyId, d.docId, d.reason, reversedLegs, apReversed],
+        );
+        await recordAudit(client, auth.session.companyId, auth.session.principalId, cmdId, "doc_cancel", d.docId, d.reason, { from: doc.state, to: "cancelled", reason: d.reason, reversedLegs, apReversed });
+        return { documentId: d.docId, number: doc.number, state: "cancelled", reversedLegs, apReversed, rev };
       }
 
       // Vendor credit (P06)

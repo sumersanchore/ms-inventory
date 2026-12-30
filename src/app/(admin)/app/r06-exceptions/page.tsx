@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { PageHeader, StatusPill } from "@/components/primitives";
+import { SectionTabBar, REPORT_TABS } from "@/components/ui/section-tab-bar";
 
 interface Audit { id: string; action: string; subject: string; reason: string | null; at_time: string }
 interface Hold { id: string; action: string; reason: string; code: string; created_at: string }
@@ -23,6 +24,7 @@ export default function ExceptionsReportPage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="R06" title="Traceability & exceptions" subtitle="Audit history, recall holds, and conflicted/rejected offline commands." offlineMode="Cached" />
+      <SectionTabBar tabs={REPORT_TABS} ariaLabel="Reports" />
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5">
           <h2 className="mb-3 text-[17px] font-bold tracking-[-0.02em] text-[#141517]">Lot holds & recalls ({holds.length})</h2>

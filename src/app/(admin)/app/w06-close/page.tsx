@@ -3,6 +3,7 @@
 import React, { useCallback, useState } from "react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, StatusPill, formatInr } from "@/components/primitives";
+import { SectionTabBar, WORK_ORDER_TABS } from "@/components/ui/section-tab-bar";
 import { useToast } from "@/components/toast-provider";
 
 interface Run { id: string; order_number: string; output_name: string; state: string; produced_qty: string; wip_balance: string }
@@ -30,6 +31,7 @@ export default function WorkClosurePage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="W06" title="Scrap & work order closure" subtitle="Work orders can only close once residual WIP equals zero." offlineMode="Online" />
+      <SectionTabBar tabs={WORK_ORDER_TABS} ariaLabel="Work order workflow" />
       <div className="ds-table-wrap">
         <table className="w-full text-left text-[14px]">
           <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66]"><tr><th className="px-5 py-3.5">WO</th><th className="px-5 py-3.5">Output</th><th className="px-5 py-3.5 text-right">Produced</th><th className="px-5 py-3.5 text-right">WIP Residual</th><th className="px-5 py-3.5">State</th><th className="px-5 py-3.5"></th></tr></thead>

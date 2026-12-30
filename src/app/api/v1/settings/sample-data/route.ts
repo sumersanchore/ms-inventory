@@ -22,6 +22,12 @@ const postSchema = z.strictObject({
 export async function POST(req: NextRequest) {
   const auth = await requireOwnerCompany(req, { requireWrite: true });
   if (!auth.ok) return auth.response;
+  if (auth.session.isMember) {
+    return NextResponse.json(
+      { ok: false, code: "OWNER_ONLY", message: "Only the company owner can clean account data." },
+      { status: 403 },
+    );
+  }
 
   const parsed = await parseJsonBody(req, postSchema);
   if (!parsed.ok) return parsed.response;

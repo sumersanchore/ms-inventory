@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, formatInr } from "@/components/primitives";
 import { useToast } from "@/components/toast-provider";
+import { whatsAppShareUrl } from "@/lib/domain/invoice-helpers";
 
 interface Opt { id: string; name: string; customer: boolean }
 interface Doc { id: string; kind: string; number: string; business_date: string; party_name: string | null; snapshot: { amount?: string } }
@@ -50,11 +52,31 @@ export default function CreditNotesPage() {
       </form>
       <div className="ds-table-wrap">
         <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66]"><tr><th className="px-5 py-3.5">Credit Note</th><th className="px-5 py-3.5">Customer</th><th className="px-5 py-3.5">Date</th><th className="px-5 py-3.5 text-right">Amount</th></tr></thead>
+          <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66]"><tr><th className="px-5 py-3.5">Credit Note</th><th className="px-5 py-3.5">Customer</th><th className="px-5 py-3.5">Date</th><th className="px-5 py-3.5 text-right">Amount</th><th className="px-5 py-3.5 text-right">Share</th></tr></thead>
           <tbody className="divide-y divide-[#E2E2DD]">
-            {docs.length === 0 ? <tr><td colSpan={4} className="px-5 py-10 text-center font-medium text-[#5A5F66]">No credit notes posted yet.</td></tr> : docs.map((d) => (
-              <tr key={d.id} className="hover:bg-[#FAFAF8] transition-colors"><td className="px-5 py-3.5 font-mono text-[12px]">{d.number}</td><td className="px-5 py-3.5">{d.party_name}</td><td className="px-5 py-3.5">{d.business_date}</td><td className="px-5 py-3.5 text-right tabular-nums font-medium">{formatInr(d.snapshot?.amount)}</td></tr>
-            ))}
+            {docs.length === 0 ? <tr><td colSpan={5} className="px-5 py-10 text-center font-medium text-[#5A5F66]">No credit notes posted yet.</td></tr> : docs.map((d) => (
+                  <tr key={d.id} className="hover:bg-[#FAFAF8] transition-colors">
+                    <td className="px-5 py-3.5 font-mono text-[12px]">{d.number}</td>
+                    <td className="px-5 py-3.5">{d.party_name}</td>
+                    <td className="px-5 py-3.5">{d.business_date}</td>
+                    <td className="px-5 py-3.5 text-right tabular-nums font-medium">{formatInr(d.snapshot?.amount)}</td>
+                    <td className="px-5 py-3.5 text-right">
+                      <a
+                        href={whatsAppShareUrl(
+                          null,
+                          `Credit Note: ${d.number}\nCustomer: ${d.party_name ?? "-"}\nAmount: ${formatInr(d.snapshot?.amount)}\nDate: ${d.business_date}`,
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Share on WhatsApp"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#E2E2DD] text-[#11664D] hover:bg-[#EDF7F3]"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                      </a>
+                    </td>
+                  </tr>
+                ))
+              }
           </tbody>
         </table>
       </div>

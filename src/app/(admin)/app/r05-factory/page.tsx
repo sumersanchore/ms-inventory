@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { PageHeader, StatusPill, formatInr, formatQtyDisplay } from "@/components/primitives";
+import { SectionTabBar, REPORT_TABS } from "@/components/ui/section-tab-bar";
 
 interface Run { id: string; number: string; output_name: string; state: string; wip_value: string }
 interface Job { id: string; number: string; processor_name: string; state: string; sent_qty: string }
@@ -23,6 +24,7 @@ export default function FactoryReportPage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="R05" title="Factory & custody" subtitle="Production WIP, external job-work vendor custody, and active tool checkouts." offlineMode="Cached" />
+      <SectionTabBar tabs={REPORT_TABS} ariaLabel="Reports" />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5">
           <h2 className="mb-3 text-[17px] font-bold tracking-[-0.02em] text-[#141517]">Production runs ({runs.length})</h2>

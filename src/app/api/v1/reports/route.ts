@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireOwnerCompany, runInTenantTx } from "@/server/auth";
+import { runInTenantTx } from "@/server/auth";
+import { requireModulePermission } from "@/server/rbac";
 import { handleApiError, parseJsonBody, toCsv } from "@/server/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const auth = await requireOwnerCompany(req);
+  const auth = await requireModulePermission(req, "reports", "view");
   if (!auth.ok) return auth.response;
   const key = req.nextUrl.searchParams.get("report") ?? "summary";
 
@@ -106,7 +107,7 @@ export async function GET(req: NextRequest) {
 const exportSchema = z.strictObject({ reportKey: z.enum(["valuation", "ageing", "trade", "factory", "exceptions"]) });
 
 export async function POST(req: NextRequest) {
-  const auth = await requireOwnerCompany(req);
+  const auth = await requireModulePermission(req, "reports", "view");
   if (!auth.ok) return auth.response;
   const parsed = await parseJsonBody(req, exportSchema);
   if (!parsed.ok) return parsed.response;

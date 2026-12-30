@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { PageHeader } from "@/components/primitives";
 import { useToast } from "@/components/toast-provider";
+import { isSampleModeEnabled } from "@/client/sample-mode";
 
 const GST_STATES: { code: string; name: string }[] = [
   { code: "01", name: "Jammu & Kashmir" },
@@ -119,6 +120,13 @@ export default function CompanyTaxPage() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (isSampleModeEnabled()) {
+      toast.info(
+        "Sample Preview Mode is ON",
+        "Turn Sample OFF before saving real company, GST, bank, or UPI settings.",
+      );
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/v1/settings", {

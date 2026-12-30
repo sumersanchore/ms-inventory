@@ -5,6 +5,7 @@ import type { PgPool, PgPoolClient } from "@/database";
 import { getSharedPool } from "./runtime";
 
 export const OWNER_COOKIE = process.env.IDENTITY_COOKIE_NAME ?? "ms_session";
+export const MEMBER_COOKIE = process.env.MEMBER_COOKIE_NAME ?? "ms_member_session";
 export const STAFF_COOKIE = process.env.STAFF_COOKIE_NAME ?? "ms_staff_session";
 
 export function hashPassword(password: string): string {
@@ -111,6 +112,46 @@ export interface OwnerSession {
   legalName: string | null;
   accessEpoch: string | null;
   writeEnabled: boolean;
+  isMember?: boolean;
+  memberId?: string;
+  memberRole?: string;
+}
+
+export async function resolveMemberSessionFromToken(pool: PgPool, token: string | undefined): Promise<OwnerSession | null> {
+  if (!token) return null;
+  try {
+    const res = await pool.query<{
+      company_id: string;
+      member_id: string;
+      owner_principal_id?: string;
+      display_name: string;
+      email: string;
+      role: string;
+      legal_name: string | null;
+      access_epoch: string | null;
+      write_enabled: boolean;
+    }>("SELECT * FROM inv.auth_resolve_member_session($1)", [sha256(token)]);
+    const m = res.rows[0];
+    if (!m) return null;
+    return {
+      sessionId: `member:${m.member_id}`,
+      principalId: m.owner_principal_id ?? m.member_id,
+      memberId: m.member_id,
+      email: m.email,
+      displayName: m.display_name,
+      emailVerified: true,
+      companyId: m.company_id,
+      legalName: m.legal_name,
+      accessEpoch: m.access_epoch ? String(m.access_epoch) : "1",
+      writeEnabled: m.write_enabled,
+      isMember: true,
+      memberRole: m.role,
+    };
+  } catch (err) {
+    // Migration 016_employee_login.sql not yet applied
+    if ((err as { code?: string })?.code === "42883") return null;
+    throw err;
+  }
 }
 
 export async function resolveOwnerSessionFromToken(pool: PgPool, token: string | undefined): Promise<OwnerSession | null> {
@@ -148,14 +189,18 @@ export async function resolveOwnerSessionFromToken(pool: PgPool, token: string |
 export async function getOwnerSessionFromRequest(req: NextRequest): Promise<OwnerSession | null> {
   const pool = getSharedPool();
   if (!pool) return null;
-  return resolveOwnerSessionFromToken(pool, req.cookies.get(OWNER_COOKIE)?.value);
+  const owner = await resolveOwnerSessionFromToken(pool, req.cookies.get(OWNER_COOKIE)?.value);
+  if (owner) return owner;
+  return resolveMemberSessionFromToken(pool, req.cookies.get(MEMBER_COOKIE)?.value);
 }
 
 export async function getServerOwnerSession(): Promise<OwnerSession | null> {
   const pool = getSharedPool();
   if (!pool) return null;
   const store = await cookies();
-  return resolveOwnerSessionFromToken(pool, store.get(OWNER_COOKIE)?.value);
+  const owner = await resolveOwnerSessionFromToken(pool, store.get(OWNER_COOKIE)?.value);
+  if (owner) return owner;
+  return resolveMemberSessionFromToken(pool, store.get(MEMBER_COOKIE)?.value);
 }
 
 export type OwnerAuthResult =
@@ -167,7 +212,9 @@ export async function requireOwnerCompany(req: NextRequest, opts: { requireWrite
   if (!pool) {
     return { ok: false, response: NextResponse.json({ ok: false, code: "SERVICE_UNAVAILABLE", message: "Database pool unavailable" }, { status: 503 }) };
   }
-  const session = await resolveOwnerSessionFromToken(pool, req.cookies.get(OWNER_COOKIE)?.value);
+  const session =
+    (await resolveOwnerSessionFromToken(pool, req.cookies.get(OWNER_COOKIE)?.value)) ??
+    (await resolveMemberSessionFromToken(pool, req.cookies.get(MEMBER_COOKIE)?.value));
   if (!session) {
     return { ok: false, response: NextResponse.json({ ok: false, code: "UNAUTHENTICATED", message: "Sign in required" }, { status: 401 }) };
   }

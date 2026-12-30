@@ -70,6 +70,12 @@ const schema = z.discriminatedUnion("section", [
 export async function POST(req: NextRequest) {
   const auth = await requireOwnerCompany(req);
   if (!auth.ok) return auth.response;
+  if (auth.session.isMember) {
+    return NextResponse.json(
+      { ok: false, code: "OWNER_ONLY", message: "Only the company owner can change company, GST, or bank settings." },
+      { status: 403 },
+    );
+  }
   const parsed = await parseJsonBody(req, schema);
   if (!parsed.ok) return parsed.response;
 

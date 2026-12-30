@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { PageHeader, StatusPill, formatInr } from "@/components/primitives";
+import { SectionTabBar, REPORT_TABS } from "@/components/ui/section-tab-bar";
 import { DataTable, type ColumnDef } from "@/components/data-table";
 
 interface Row { id: string; kind: string; number: string; business_date: string; party_name: string | null; line_net: string; doc_total: string }
@@ -22,6 +23,7 @@ export default function TradeReportPage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="R04" title="Trade & margin" subtitle="Sales invoices, purchase bills, credit notes, vendor credits, and expenses." offlineMode="Cached" />
+      <SectionTabBar tabs={REPORT_TABS} ariaLabel="Reports" />
       <DataTable rows={rows} columns={columns} loading={loading} exportName="trade-report" emptyTitle="No trade documents posted yet" emptyDescription="Post sales invoices or purchase bills to analyze margins and totals." />
     </div>
   );

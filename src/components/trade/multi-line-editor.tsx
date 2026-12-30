@@ -3,6 +3,7 @@
 import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { formatInr } from "@/components/primitives";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 export interface TradeItemOption {
   id: string;
@@ -102,19 +103,18 @@ export function MultiLineEditor({
             >
               <div className="col-span-12 sm:col-span-5">
                 <label className="mb-1 block text-[10.5px] font-semibold text-[#5A5F66]">Item</label>
-                <select
+                <SearchableSelect
+                  compact
                   value={l.itemId}
-                  onChange={(e) => selectItem(l.uid, e.target.value)}
-                  className="h-8 w-full rounded-[4px] border border-[#E2E2DD] bg-white px-2 text-[12.5px] text-[#141517]"
-                >
-                  <option value="">Choose item…</option>
-                  {items.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.name}
-                      {opt.sku ? ` (${opt.sku})` : ""}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(id) => selectItem(l.uid, id)}
+                  placeholder="Choose item…"
+                  searchPlaceholder="Search name or SKU…"
+                  options={items.map((opt) => ({
+                    value: opt.id,
+                    label: opt.name ?? opt.id,
+                    sublabel: opt.sku,
+                  }))}
+                />
               </div>
 
               <div className="col-span-4 sm:col-span-2">

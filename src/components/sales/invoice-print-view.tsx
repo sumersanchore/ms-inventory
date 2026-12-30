@@ -868,6 +868,7 @@ export function InvoicePrintModal({
   onClose,
   onRecordPayment,
   onDuplicate,
+  onCancel,
 }: {
   doc: InvoiceDocView | null;
   company: CompanyPrintInfo | null;
@@ -877,6 +878,7 @@ export function InvoicePrintModal({
   onClose: () => void;
   onRecordPayment?: (doc: InvoiceDocView) => void;
   onDuplicate?: (doc: InvoiceDocView) => void;
+  onCancel?: (doc: InvoiceDocView) => void;
 }) {
   const [template, setTemplate] = useState<PrintTemplate>(readSavedTemplate);
   const [copied, setCopied] = useState(false);
@@ -1210,6 +1212,15 @@ export function InvoicePrintModal({
                   <FileMinus2 className="h-3.5 w-3.5" />
                   Credit note
                 </Link>
+              )}
+              {onCancel && doc.state !== "cancelled" && doc.state !== "reversed" && (
+                <button
+                  type="button"
+                  onClick={() => onCancel(doc)}
+                  className="col-span-2 flex h-8 items-center justify-center gap-1.5 rounded-[5px] border border-[#F0C9C6] bg-[#FDF2F1] text-[12px] font-semibold text-[#B42318] hover:bg-[#FBE4E2] cursor-pointer"
+                >
+                  Cancel {docTitle.toLowerCase()}
+                </button>
               )}
             </div>
           </div>

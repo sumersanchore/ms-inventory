@@ -3,6 +3,7 @@
 import React, { useCallback, useState } from "react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, formatInr } from "@/components/primitives";
+import { SectionTabBar, WORK_ORDER_TABS } from "@/components/ui/section-tab-bar";
 import { useToast } from "@/components/toast-provider";
 
 interface Opt { id: string; name?: string; order_number?: string; output_name?: string; state?: string }
@@ -39,6 +40,7 @@ export default function WorkConsumePage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader screenId="W04" title="Material consumption" subtitle="Charge actual consumed quantities from job custody into Work in Progress (WIP)." offlineMode="Queue" />
+      <SectionTabBar tabs={WORK_ORDER_TABS} ariaLabel="Work order workflow" />
       <form onSubmit={submit} className="grid gap-4 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 sm:grid-cols-2">
         <select required value={runId} onChange={(e) => setRunId(e.target.value)} className="ds-control text-[14px]">{runs.map((r) => <option key={r.id} value={r.id}>{r.order_number} · {r.output_name}</option>)}</select>
         <select required value={itemId} onChange={(e) => setItemId(e.target.value)} className="ds-control text-[14px]">{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>

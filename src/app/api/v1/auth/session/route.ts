@@ -7,6 +7,7 @@ import {
   clearSessionCookie,
   createSecretToken,
   getOwnerSessionFromRequest,
+  MEMBER_COOKIE,
   OWNER_COOKIE,
   setSecureSessionCookie,
   sha256,
@@ -53,6 +54,37 @@ export async function POST(req: NextRequest) {
     );
     const p = pRes.rows[0];
     if (!p || !p.password_hash || p.disabled_at || !verifyPassword(parsed.data.password, p.password_hash)) {
+      // Fallback: check if this email belongs to an active employee with a login password
+      try {
+        const mRes = await pool.query<{
+          company_id: string;
+          member_id: string;
+          display_name: string;
+          email: string;
+          role: string;
+          password_hash: string;
+        }>("SELECT company_id, member_id, display_name, email, role, password_hash FROM inv.auth_lookup_member_login($1)", [parsed.data.email]);
+        const m = mRes.rows[0];
+        if (m && m.password_hash && verifyPassword(parsed.data.password, m.password_hash)) {
+          const mToken = createSecretToken();
+          await pool.query("SELECT inv.auth_create_member_session($1, $2, $3, 14)", [m.company_id, m.member_id, sha256(mToken)]);
+          const res = NextResponse.json({
+            ok: true,
+            emailVerified: true,
+            isMember: true,
+            role: m.role,
+            companyId: m.company_id,
+            redirectTo: "/app/a05-overview",
+          });
+          clearSessionCookie(res, OWNER_COOKIE);
+          setSecureSessionCookie(res, MEMBER_COOKIE, mToken);
+          return res;
+        }
+      } catch (err) {
+        // Ignore if migration 016_employee_login.sql has not been applied yet
+        if ((err as { code?: string })?.code !== "42883") throw err;
+      }
+
       return NextResponse.json(
         { ok: false, code: "INVALID_CREDENTIALS", message: "Email or password is incorrect." },
         { status: 401 },
@@ -94,14 +126,19 @@ export async function DELETE(req: NextRequest) {
   const pool = getSharedPool();
   if (!checkSameOrigin(req)) return NextResponse.json({ ok: false, code: "ORIGIN_DENIED" }, { status: 403 });
   const token = req.cookies.get(OWNER_COOKIE)?.value;
-  if (pool && token) {
+  const memberToken = req.cookies.get(MEMBER_COOKIE)?.value;
+  if (pool) {
     try {
-      await pool.query("SELECT inv.auth_revoke_session($1)", [sha256(token)]);
+      if (token) await pool.query("SELECT inv.auth_revoke_session($1)", [sha256(token)]);
+      if (memberToken) {
+        await pool.query("SELECT inv.auth_revoke_member_session($1)", [sha256(memberToken)]).catch(() => {});
+      }
     } catch (error) {
       return handleApiError(error);
     }
   }
   const res = NextResponse.json({ ok: true });
   clearSessionCookie(res, OWNER_COOKIE);
+  clearSessionCookie(res, MEMBER_COOKIE);
   return res;
 }

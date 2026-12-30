@@ -2,7 +2,7 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { Eye, MessageCircle } from "lucide-react";
+import { Eye, MessageCircle, ArrowRight } from "lucide-react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, StatusPill, formatInr, formatQtyDisplay } from "@/components/primitives";
 import { FormDrawer, MiniStat, ListToolbar, FieldBox, EmptyRow } from "@/components/workspace-kit";
@@ -14,6 +14,7 @@ import {
   type InvoiceDocView,
 } from "@/components/sales/invoice-print-view";
 import { whatsAppShareUrl } from "@/lib/domain/invoice-helpers";
+import { CancelDocModal } from "@/components/ui/cancel-doc-modal";
 
 interface Opt {
   id: string;
@@ -33,6 +34,7 @@ export default function QuotationsPage() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [previewDoc, setPreviewDoc] = useState<Doc | null>(null);
   const [customers, setCustomers] = useState<Opt[]>([]);
+  const [warehouses, setWarehouses] = useState<{ id: string; name: string }[]>([]);
   const [items, setItems] = useState<Opt[]>([]);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -48,11 +50,12 @@ export default function QuotationsPage() {
       fetch("/api/v1/meta/bootstrap"),
     ]);
     const sj = (await sr.json()) as { company?: CompanyPrintInfo; documents?: Doc[] };
-    const bj = (await br.json()) as { parties?: Opt[]; items?: Opt[] };
+    const bj = (await br.json()) as { parties?: Opt[]; warehouses?: { id: string; name: string }[]; items?: Opt[] };
     if (sj.company) setCompany(sj.company);
     setDocs((sj.documents ?? []).filter((d) => d.kind === "quote"));
     const c = (bj.parties ?? []).filter((p) => p.customer);
     setCustomers(c);
+    setWarehouses(bj.warehouses ?? []);
     setItems(bj.items ?? []);
     if (c[0] && !partyId) setPartyId(c[0].id);
   }, [partyId]);
@@ -111,6 +114,66 @@ export default function QuotationsPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  const [cancelTarget, setCancelTarget] = useState<InvoiceDocView | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+
+  async function confirmCancel(reason: string) {
+    if (!cancelTarget) return;
+    setCancelBusy(true);
+    try {
+      const res = await fetch("/api/v1/sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "doc_cancel", docId: cancelTarget.id, reason }),
+      });
+      const j = (await res.json()) as { ok?: boolean; message?: string };
+      if (!res.ok || !j.ok) { toast.error("Cancel failed", j.message); return; }
+      toast.success(`Cancelled ${cancelTarget.number}`);
+      setCancelTarget(null);
+      setPreviewDoc(null);
+      void load();
+    } finally {
+      setCancelBusy(false);
+    }
+  }
+
+  async function convertToOrder(d: Doc) {
+    const whId = warehouses[0]?.id;
+    if (!d.party_id || !whId) {
+      toast.error("Cannot convert", "Missing customer or warehouse.");
+      return;
+    }
+    const qLines = (d.lines ?? [])
+      .map((l) => {
+        const it = items.find((i) => i.sku === l.sku || i.name === l.item_name);
+        return it
+          ? { itemId: it.id, qty: String(Number(l.qty) || 1), rate: String(Number(l.rate) || 0), taxRate: Number(l.tax_rate ?? 18) }
+          : null;
+      })
+      .filter(Boolean);
+    if (qLines.length === 0) {
+      toast.error("Cannot convert", "This quotation has no matching line items.");
+      return;
+    }
+    const res = await fetch("/api/v1/sales", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "order_confirm",
+        partyId: d.party_id,
+        warehouseId: whId,
+        reserveStock: true,
+        lines: qLines,
+      }),
+    });
+    const j = (await res.json()) as { ok?: boolean; number?: string; message?: string };
+    if (!res.ok || !j.ok) {
+      toast.error("Conversion failed", j.message);
+      return;
+    }
+    toast.success(`Converted ${d.number} → ${j.number}`, "Open Sales Orders to dispatch or invoice.");
   }
 
   return (
@@ -212,6 +275,15 @@ export default function QuotationsPage() {
                             >
                               <Eye className="h-3.5 w-3.5" />
                               View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void convertToOrder(d)}
+                              title="Convert quotation to Sales Order"
+                              className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-[#C5D6E6] bg-[#EEF3F8] px-2 text-[11.5px] font-semibold text-[#0F4C81] hover:bg-[#DCE6F0] cursor-pointer"
+                            >
+                              SO
+                              <ArrowRight className="h-3 w-3" />
                             </button>
                             <a
                               href={whatsAppShareUrl(d.party_phone, waText)}
@@ -324,6 +396,15 @@ export default function QuotationsPage() {
         docTitle="Quotation"
         hidePaymentStatus
         onClose={() => setPreviewDoc(null)}
+        onCancel={(d) => setCancelTarget(d)}
+      />
+      <CancelDocModal
+        open={Boolean(cancelTarget)}
+        docNumber={cancelTarget?.number ?? ""}
+        docLabel="quotation"
+        busy={cancelBusy}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={confirmCancel}
       />
     </div>
   );

@@ -1,16 +1,21 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import { Eye, MessageCircle } from "lucide-react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, StatusPill, formatQtyDisplay } from "@/components/primitives";
 import { useToast } from "@/components/toast-provider";
+import { InvoicePrintModal, type CompanyPrintInfo, type InvoiceDocView } from "@/components/sales/invoice-print-view";
+import { whatsAppShareUrl } from "@/lib/domain/invoice-helpers";
 
 interface Opt { id: string; name?: string; supplier?: boolean }
-interface Order { doc_id: string; number: string; processor_name: string; item_name: string; operation_name: string; sent_qty: string; pending_qty: string; state: string }
+interface Order { doc_id: string; number: string; processor_name: string; item_name: string; operation_name: string; sent_qty: string; pending_qty: string; processing_rate?: string; business_date?: string; state: string }
 
 export default function JobWorkOutwardPage() {
   const toast = useToast();
+  const [company, setCompany] = useState<CompanyPrintInfo | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [previewDoc, setPreviewDoc] = useState<InvoiceDocView | null>(null);
   const [processors, setProcessors] = useState<Opt[]>([]);
   const [warehouses, setWarehouses] = useState<Opt[]>([]);
   const [items, setItems] = useState<Opt[]>([]);
@@ -24,7 +29,13 @@ export default function JobWorkOutwardPage() {
   const load = useCallback(async () => {
     const [jr, br] = await Promise.all([fetch("/api/v1/jobwork"), fetch("/api/v1/meta/bootstrap")]);
     const jj = (await jr.json()) as { orders?: Order[] };
-    const bj = (await br.json()) as { parties?: Opt[]; warehouses?: Opt[]; items?: Opt[] };
+    const bj = (await br.json()) as { legalName?: string; settings?: CompanyPrintInfo; parties?: Opt[]; warehouses?: Opt[]; items?: Opt[] };
+    if (bj.settings || bj.legalName) {
+      setCompany({
+        legal_name: bj.legalName ?? "Your Company",
+        ...(bj.settings ?? {}),
+      });
+    }
     setOrders(jj.orders ?? []);
     const s = (bj.parties ?? []).filter((p) => p.supplier);
     setProcessors(s);
@@ -46,6 +57,36 @@ export default function JobWorkOutwardPage() {
     void load();
   }
 
+  function openChallan(o: Order) {
+    const qty = Number(o.sent_qty) || 0;
+    const rate = Number(o.processing_rate ?? 0) || 0;
+    const net = qty * rate;
+    setPreviewDoc({
+      id: o.doc_id,
+      kind: "job_work",
+      state: o.state,
+      number: o.number,
+      business_date: o.business_date || new Date().toISOString().slice(0, 10),
+      party_name: o.processor_name,
+      snapshot: {
+        net: net.toFixed(2),
+        tax: "0.00",
+        total: net.toFixed(2),
+        notes: `Operation: ${o.operation_name}. Pending return: ${formatQtyDisplay(o.pending_qty)}.`,
+      },
+      lines: [
+        {
+          item_name: `${o.item_name} (${o.operation_name})`,
+          qty: o.sent_qty,
+          rate: rate.toFixed(2),
+          net: net.toFixed(2),
+          tax: "0.00",
+          tax_rate: "0",
+        },
+      ],
+    });
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader screenId="J01" title="Job work outward challan" subtitle="Move company-owned material into vendor custody while preserving ownership value." offlineMode="Queue" />
@@ -60,14 +101,47 @@ export default function JobWorkOutwardPage() {
       </form>
       <div className="ds-table-wrap">
         <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66]"><tr><th className="px-5 py-3.5">Challan</th><th className="px-5 py-3.5">Processor</th><th className="px-5 py-3.5">Material</th><th className="px-5 py-3.5 text-right">Sent</th><th className="px-5 py-3.5 text-right">Pending</th><th className="px-5 py-3.5">State</th></tr></thead>
+          <thead className="border-b border-[#E2E2DD] bg-[#FAFAF8] text-[12px] font-bold uppercase tracking-[0.04em] text-[#5A5F66]"><tr><th className="px-5 py-3.5">Challan</th><th className="px-5 py-3.5">Processor</th><th className="px-5 py-3.5">Material</th><th className="px-5 py-3.5 text-right">Sent</th><th className="px-5 py-3.5 text-right">Pending</th><th className="px-5 py-3.5">State</th><th className="px-5 py-3.5 text-right">Share</th></tr></thead>
           <tbody className="divide-y divide-[#E2E2DD]">
-            {orders.length === 0 ? <tr><td colSpan={6} className="px-5 py-10 text-center font-medium text-[#5A5F66]">No outward challans issued yet.</td></tr> : orders.map((o) => (
-              <tr key={o.doc_id} className="hover:bg-[#FAFAF8] transition-colors"><td className="px-5 py-3.5 font-mono text-[12px]">{o.number}</td><td className="px-5 py-3.5">{o.processor_name}</td><td className="px-5 py-3.5 font-medium">{o.item_name}</td><td className="px-5 py-3.5 text-right tabular-nums">{formatQtyDisplay(o.sent_qty)}</td><td className="px-5 py-3.5 text-right tabular-nums font-medium">{formatQtyDisplay(o.pending_qty)}</td><td className="px-5 py-3.5"><StatusPill tone={o.state === "closed" ? "success" : "warning"}>{o.state}</StatusPill></td></tr>
-            ))}
+            {orders.length === 0 ? <tr><td colSpan={7} className="px-5 py-10 text-center font-medium text-[#5A5F66]">No outward challans issued yet.</td></tr> : orders.map((o) => {
+              const waText = [
+                company?.trade_name || company?.legal_name ? `*${company.trade_name || company.legal_name}*` : "",
+                `Processor: ${o.processor_name}`,
+                `Job Work Challan: *${o.number}*`,
+                `Item: ${o.item_name} (${o.operation_name})`,
+                `Sent: ${formatQtyDisplay(o.sent_qty)} | Pending: ${formatQtyDisplay(o.pending_qty)}`,
+              ].filter(Boolean).join("\n");
+              return (
+                <tr key={o.doc_id} onClick={() => openChallan(o)} className="cursor-pointer hover:bg-[#FAFAF8] transition-colors">
+                  <td className="px-5 py-3.5 font-mono text-[12px] font-bold text-[#0F4C81]">{o.number}</td>
+                  <td className="px-5 py-3.5">{o.processor_name}</td>
+                  <td className="px-5 py-3.5 font-medium">{o.item_name}</td>
+                  <td className="px-5 py-3.5 text-right tabular-nums">{formatQtyDisplay(o.sent_qty)}</td>
+                  <td className="px-5 py-3.5 text-right tabular-nums font-medium">{formatQtyDisplay(o.pending_qty)}</td>
+                  <td className="px-5 py-3.5"><StatusPill tone={o.state === "closed" ? "success" : "warning"}>{o.state}</StatusPill></td>
+                  <td className="px-5 py-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <div className="inline-flex items-center gap-1.5">
+                      <button type="button" onClick={() => openChallan(o)} className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-[#E2E2DD] bg-white px-2 text-[11.5px] font-medium text-[#22252A] hover:bg-[#F6F6F4] cursor-pointer">
+                        <Eye className="h-3.5 w-3.5" /> View
+                      </button>
+                      <a href={whatsAppShareUrl("", waText)} target="_blank" rel="noopener noreferrer" className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-[#C3DECB] bg-[#EEF6F0] px-2 text-[11.5px] font-semibold text-[#145A32] hover:bg-[#E1F0E5]">
+                        <MessageCircle className="h-3.5 w-3.5" /> Share
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
+      <InvoicePrintModal
+        doc={previewDoc}
+        company={company}
+        docTitle="Job Work Challan"
+        hidePaymentStatus
+        onClose={() => setPreviewDoc(null)}
+      />
     </div>
   );
 }

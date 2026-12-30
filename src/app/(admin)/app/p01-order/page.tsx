@@ -10,6 +10,7 @@ import { MultiLineEditor, newTradeLine, type TradeLineDraft } from "@/components
 import { useToast } from "@/components/toast-provider";
 import { InvoicePrintModal, type CompanyPrintInfo, type InvoiceDocView } from "@/components/sales/invoice-print-view";
 import { whatsAppShareUrl } from "@/lib/domain/invoice-helpers";
+import { CancelDocModal } from "@/components/ui/cancel-doc-modal";
 
 interface Opt {
   id: string;
@@ -77,6 +78,29 @@ export default function PurchaseOrdersPage() {
     [docs],
   );
   const openCount = docs.filter((d) => d.state === "confirmed" || d.state === "partial").length;
+
+  const [cancelTarget, setCancelTarget] = useState<InvoiceDocView | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+
+  async function confirmCancel(reason: string) {
+    if (!cancelTarget) return;
+    setCancelBusy(true);
+    try {
+      const res = await fetch("/api/v1/purchases", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "doc_cancel", docId: cancelTarget.id, reason }),
+      });
+      const j = (await res.json()) as { ok?: boolean; message?: string };
+      if (!res.ok || !j.ok) { toast.error("Cancel failed", j.message); return; }
+      toast.success(`Cancelled ${cancelTarget.number}`);
+      setCancelTarget(null);
+      setPreviewDoc(null);
+      void load();
+    } finally {
+      setCancelBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -333,6 +357,15 @@ export default function PurchaseOrdersPage() {
         docTitle="Purchase Order"
         hidePaymentStatus
         onClose={() => setPreviewDoc(null)}
+        onCancel={(d) => setCancelTarget(d)}
+      />
+      <CancelDocModal
+        open={Boolean(cancelTarget)}
+        docNumber={cancelTarget?.number ?? ""}
+        docLabel="purchase order"
+        busy={cancelBusy}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={confirmCancel}
       />
     </div>
   );

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader, EmptyState, StatusPill } from "@/components/primitives";
+import { SectionTabBar, SALES_FULFILLMENT_TABS } from "@/components/ui/section-tab-bar";
 
 interface Shipment { id: string; carrier: string | null; tracking_no: string | null; vehicle_no: string | null; state: string }
 
@@ -21,6 +22,7 @@ export default function PickPackPage() {
         offlineMode="Queue"
         actions={<Link href="/app/s05-dispatch" className="inline-flex h-9 items-center rounded-[5px] bg-[#0F4C81] px-4 text-[13px] font-medium text-white">Open Dispatch</Link>}
       />
+      <SectionTabBar tabs={SALES_FULFILLMENT_TABS} ariaLabel="Sales order fulfillment" />
       {rows.length === 0 ? (
         <EmptyState title="No sealed packages yet" description="Confirmed sales orders are picked and packed here before dispatch." />
       ) : (

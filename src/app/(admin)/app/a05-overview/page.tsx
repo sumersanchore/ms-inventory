@@ -83,6 +83,7 @@ export default function DashboardHomePage() {
   const [checklistTasks, setChecklistTasks] = useState<SetupChecklistTask[] | undefined>(undefined);
   const [checklistVersion, setChecklistVersion] = useState<string | null>(null);
   const [checklistSaving, setChecklistSaving] = useState(false);
+  const [teamActivity, setTeamActivity] = useState<{ id: string; actor_name: string; action: string; reason: string | null; at_time: string }[]>([]);
 
   const loadChecklist = useCallback(async (allowAutoOpen = false) => {
     try {
@@ -125,6 +126,12 @@ export default function DashboardHomePage() {
       setLoading(false);
     }
     void loadChecklist(true);
+    fetch("/api/v1/team")
+      .then((r) => r.json())
+      .then((j: { activity?: { id: string; actor_name: string; action: string; reason: string | null; at_time: string }[] }) => {
+        setTeamActivity((j.activity ?? []).slice(0, 5));
+      })
+      .catch(() => {});
   }, [loadChecklist]);
 
   useScheduledLoad(load);
@@ -512,6 +519,38 @@ export default function DashboardHomePage() {
                     },
                   ]}
                 />
+              </section>
+
+              {/* Team Activity Monitoring */}
+              <section className="rounded-[6px] border border-[#E2E2DD] bg-white p-4">
+                <div className="mb-2.5 flex items-baseline justify-between border-b border-[#EFEFEC] pb-2">
+                  <h2 className="text-[14px] font-semibold text-[#141517]">
+                    Team activity
+                  </h2>
+                  <Link
+                    href="/app/m10-people"
+                    className="text-[12px] font-medium text-[#0F4C81] hover:underline"
+                  >
+                    Manage team
+                  </Link>
+                </div>
+                {teamActivity.length === 0 ? (
+                  <p className="text-[12px] text-[#5A5F66]">No recent team activity.</p>
+                ) : (
+                  <ul className="divide-y divide-[#EFEFEC] text-[12px]">
+                    {teamActivity.map((a) => (
+                      <li key={a.id} className="py-2">
+                        <p className="text-[#141517]">
+                          <strong className="font-semibold">{a.actor_name}</strong>{" "}
+                          <span className="text-[#4B5057]">{a.action.replace(/[._]/g, " ")}</span>
+                        </p>
+                        {a.reason && (
+                          <p className="truncate text-[11px] text-[#5A5F66]">{a.reason}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
 
               {/* Quick Links List */}

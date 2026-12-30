@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { BarChart3, Download, ArrowUpRight, ShieldCheck, Factory, TrendingUp, Layers } from "lucide-react";
 import { PageHeader, StatusPill, IconBadge } from "@/components/primitives";
+import { SectionTabBar, REPORT_TABS } from "@/components/ui/section-tab-bar";
 import { BentoCard } from "@/components/bento-visuals";
 import { useToast } from "@/components/toast-provider";
 
@@ -69,6 +70,7 @@ export default function ReportCentrePage() {
         subtitle={meta.asOf ? `Live reports updated ${new Date(meta.asOf).toLocaleString()}.` : "Live business, stock, margin and factory reports."}
         offlineMode="Cached"
       />
+      <SectionTabBar tabs={REPORT_TABS} ariaLabel="Reports" />
       <BentoCard
         variant="soft"
         title="Reporting suite"

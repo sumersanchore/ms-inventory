@@ -3,6 +3,7 @@
 import React, { useCallback, useState } from "react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, StatusPill, formatInr, formatQtyDisplay } from "@/components/primitives";
+import { SectionTabBar, WORK_ORDER_TABS } from "@/components/ui/section-tab-bar";
 import { useToast } from "@/components/toast-provider";
 
 interface Recipe { id: string; output_name: string; revision: number; retired_at: string | null }
@@ -38,6 +39,7 @@ export default function WorkOrdersPage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="W02" title="Production work orders" subtitle="Pick an active recipe (BOM) and release jobs for material issue." offlineMode="Online" />
+      <SectionTabBar tabs={WORK_ORDER_TABS} ariaLabel="Work order workflow" />
       <form onSubmit={release} className="grid gap-3 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 sm:grid-cols-3">
         <select required value={recipeId} onChange={(e) => setRecipeId(e.target.value)} className="ds-control text-[14px]">{recipes.map((r) => <option key={r.id} value={r.id}>{r.output_name} (v{r.revision})</option>)}</select>
         <input required type="number" step="0.01" min="0.01" value={plannedQty} onChange={(e) => setPlannedQty(e.target.value)} placeholder="Planned qty" className="ds-control text-[14px]" />

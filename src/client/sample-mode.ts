@@ -1,3 +1,4 @@
+import { ROLE_LIST, ROLE_PRESETS, type PermissionMatrix, type TeamRole } from "@/lib/domain/rbac";
 import {
   STEEL_BRANDS,
   STEEL_CATEGORIES,
@@ -323,6 +324,25 @@ function buildDataset() {
     { id: mkId("53", 1), number: "SSA-TR-002", state: "closed", business_date: daysAgo(5), sku: "SSA-AL-EN8-40", item_name: "EN8 Carbon Steel Round Bar 40mm", shipped_qty: "1000.000000", received_qty: "1000.000000", snapshot: { toLocationId: locations[2]!.id } },
   ];
 
+  const teamMembers = ROLE_LIST.map((r, i) => ({
+    id: mkId("80", i),
+    employee_id: null,
+    display_name: r.demoName,
+    email: r.demoEmail,
+    role: r.role as TeamRole,
+    permissions: r.permissions as PermissionMatrix,
+    can_view_cost: r.canViewCost,
+    active: true,
+  }));
+
+  const teamActivity = [
+    { id: mkId("81", 0), actor_name: "Suresh Solanki", action: "grn_receive", subject: "SSA-GRN-001", reason: "Received 2,000 kg SS 304 Ingots", at_time: new Date(Date.now() - 1800000).toISOString() },
+    { id: mkId("81", 1), actor_name: "Priya Shah", action: "sell_now", subject: "SSA-INV-001", reason: "Billed Kaveri Pump Systems (₹1,40,420)", at_time: new Date(Date.now() - 5400000).toISOString() },
+    { id: mkId("81", 2), actor_name: "Vikram Desai", action: "work_order_issue", subject: "SSA-WO-001", reason: "Issued 650 kg raw material to plant", at_time: new Date(Date.now() - 10800000).toISOString() },
+    { id: mkId("81", 3), actor_name: "Kiran Joshi", action: "payment_recorded", subject: "SSA-REC-001", reason: "Recorded ₹1,00,000 bank receipt", at_time: new Date(Date.now() - 21600000).toISOString() },
+    { id: mkId("81", 4), actor_name: "Ramesh Mehta", action: "po_create", subject: "SSA-PO-002", reason: "Ordered 500 kg SS 316L Round Bar", at_time: new Date(Date.now() - 43200000).toISOString() },
+  ];
+
   const totalStockValue = items.reduce((s, it) => s + Number(it.carrying_value), 0);
   const lowCount = STEEL_ITEMS.filter((it) => it.stockQty + (it.holdQty ?? 0) <= it.reorderLevel).length;
 
@@ -345,6 +365,8 @@ function buildDataset() {
     allocations,
     expenses,
     transfers,
+    teamMembers,
+    teamActivity,
     totalStockValue,
     lowCount,
   };
@@ -367,6 +389,7 @@ function ds() {
             items?: typeof cachedDataset.items;
             parties?: typeof cachedDataset.parties;
             transfers?: typeof cachedDataset.transfers;
+            teamMembers?: typeof cachedDataset.teamMembers;
           };
           if (Array.isArray(saved.salesDocs)) cachedDataset.salesDocs = saved.salesDocs;
           if (Array.isArray(saved.purchaseDocs)) cachedDataset.purchaseDocs = saved.purchaseDocs;
@@ -375,6 +398,7 @@ function ds() {
           if (Array.isArray(saved.items)) cachedDataset.items = saved.items;
           if (Array.isArray(saved.parties)) cachedDataset.parties = saved.parties;
           if (Array.isArray(saved.transfers)) cachedDataset.transfers = saved.transfers;
+          if (Array.isArray(saved.teamMembers)) cachedDataset.teamMembers = saved.teamMembers;
         }
       } catch {
         // Ignore corrupted local preview cache
@@ -397,6 +421,7 @@ function persistLocalSandbox() {
         items: cachedDataset.items,
         parties: cachedDataset.parties,
         transfers: cachedDataset.transfers,
+        teamMembers: cachedDataset.teamMembers,
       }),
     );
   } catch {
@@ -424,6 +449,16 @@ function handleSamplePost(urlStr: string, bodyText: string | undefined): Record<
 
   if (p === "/api/v1/sales") {
     const action = String(payload.action ?? "");
+    if (action === "doc_cancel") {
+      const targetId = String(payload.docId ?? "");
+      const doc = d.salesDocs.find((x) => x.id === targetId);
+      if (doc) {
+        doc.state = "cancelled";
+        persistLocalSandbox();
+        return { ok: true, localOnly: true, documentId: targetId, number: doc.number, state: "cancelled" };
+      }
+      return { ok: false, message: "Document not found." };
+    }
     const party = d.parties.find((pt) => pt.id === payload.partyId);
     const partyAddr = party?.addresses?.[0];
     const buyerState = partyAddr?.state_code || party?.gstin?.slice(0, 2) || "";
@@ -591,6 +626,16 @@ function handleSamplePost(urlStr: string, bodyText: string | undefined): Record<
   // Other Sales actions (Quote, Sales Order, Dispatch, Return, Credit Note)
   if (p === "/api/v1/sales") {
     const action = String(payload.action ?? "");
+    if (action === "doc_cancel") {
+      const targetId = String(payload.docId ?? "");
+      const doc = d.salesDocs.find((x) => x.id === targetId);
+      if (doc) {
+        doc.state = "cancelled";
+        persistLocalSandbox();
+        return { ok: true, localOnly: true, documentId: targetId, number: doc.number, state: "cancelled" };
+      }
+      return { ok: false, message: "Document not found." };
+    }
     const party = d.parties.find((pt) => pt.id === payload.partyId);
     const docId = `local-s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const rawLines = Array.isArray(payload.lines)
@@ -660,6 +705,16 @@ function handleSamplePost(urlStr: string, bodyText: string | undefined): Record<
   // Purchases local sandbox (PO, GRN, Bill, Return, Vendor Credit)
   if (p === "/api/v1/purchases") {
     const action = String(payload.action ?? "");
+    if (action === "doc_cancel") {
+      const targetId = String(payload.docId ?? "");
+      const doc = d.purchaseDocs.find((x) => x.id === targetId);
+      if (doc) {
+        doc.state = "cancelled";
+        persistLocalSandbox();
+        return { ok: true, localOnly: true, documentId: targetId, number: doc.number, state: "cancelled" };
+      }
+      return { ok: false, message: "Document not found." };
+    }
     const party = d.parties.find((pt) => pt.id === payload.partyId);
     const docId = `local-p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const rawLines = Array.isArray(payload.lines)
@@ -819,6 +874,41 @@ function handleSamplePost(urlStr: string, bodyText: string | undefined): Record<
       addresses: [],
       dues: [],
       version: "1",
+    });
+    persistLocalSandbox();
+    return { ok: true, localOnly: true, id };
+  }
+
+  if (p === "/api/v1/team") {
+    const role = (String(payload.role ?? "storekeeper") as TeamRole);
+    const preset = ROLE_PRESETS[role] ?? ROLE_PRESETS.storekeeper;
+    if (payload.id) {
+      const idx = d.teamMembers.findIndex((m) => m.id === payload.id);
+      if (idx >= 0) {
+        const cur = d.teamMembers[idx]!;
+        d.teamMembers[idx] = {
+          ...cur,
+          display_name: payload.displayName ? String(payload.displayName) : cur.display_name,
+          email: payload.email !== undefined ? String(payload.email) : cur.email,
+          role: payload.role ? role : cur.role,
+          can_view_cost: typeof payload.canViewCost === "boolean" ? payload.canViewCost : cur.can_view_cost,
+          permissions: (payload.permissions as PermissionMatrix) ?? cur.permissions,
+          active: typeof payload.active === "boolean" ? payload.active : cur.active,
+        };
+      }
+      persistLocalSandbox();
+      return { ok: true, localOnly: true };
+    }
+    const id = `local-mem-${Date.now()}`;
+    d.teamMembers.unshift({
+      id,
+      employee_id: null,
+      display_name: String(payload.displayName ?? "Team Member"),
+      email: String(payload.email ?? ""),
+      role,
+      permissions: (payload.permissions as PermissionMatrix) ?? preset.permissions,
+      can_view_cost: typeof payload.canViewCost === "boolean" ? payload.canViewCost : preset.canViewCost,
+      active: true,
     });
     persistLocalSandbox();
     return { ok: true, localOnly: true, id };
@@ -1207,6 +1297,9 @@ export function getSampleResponse(urlStr: string): Record<string, unknown> | nul
       .filter(Boolean);
     return { ok: true, shortages };
   }
+  if (p === "/api/v1/team") {
+    return { ok: true, members: d.teamMembers, activity: d.teamActivity };
+  }
   if (p === "/api/v1/stock/ledger") {
     const ledger = d.items.slice(0, 12).map((it, i) => {
       const isIn = i % 2 === 0;
@@ -1257,12 +1350,12 @@ export function installSampleFetchInterceptor(onBlockedWrite: () => void): () =>
         !url.includes("/api/v1/auth") &&
         !url.includes("/api/v1/settings/sample-data")
       ) {
-        if (method === "POST") {
+        if (method === "POST" || method === "PATCH") {
           const bodyText = typeof init?.body === "string" ? init.body : undefined;
           const localRes = handleSamplePost(url, bodyText);
           if (localRes) {
             return new Response(JSON.stringify(localRes), {
-              status: 201,
+              status: method === "POST" ? 201 : 200,
               headers: { "Content-Type": "application/json", "X-Sample-Preview": "1" },
             });
           }

@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, formatQtyDisplay } from "@/components/primitives";
 import { FormDrawer, ListToolbar, FieldBox, EmptyRow } from "@/components/workspace-kit";
 import { useToast } from "@/components/toast-provider";
+import { whatsAppShareUrl } from "@/lib/domain/invoice-helpers";
 
 interface Opt {
   id: string;
@@ -137,6 +139,7 @@ export default function PurchaseReturnPage() {
                   <th className="px-5 py-3">Supplier</th>
                   <th className="px-5 py-3">Date</th>
                   <th className="px-5 py-3 text-right">Qty</th>
+                  <th className="px-5 py-3 text-right">Share</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E2DD]">
@@ -151,6 +154,20 @@ export default function PurchaseReturnPage() {
                     <td className="px-5 py-3.5 text-[#5A5F66]">{r.business_date}</td>
                     <td className="px-5 py-3.5 text-right font-bold">
                       {formatQtyDisplay(r.total_qty)}
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <a
+                        href={whatsAppShareUrl(
+                          null,
+                          `Purchase Return (Debit Note): ${r.number}\nSupplier: ${r.party_name ?? "-"}\nQty: ${formatQtyDisplay(r.total_qty)}\nDate: ${r.business_date}`,
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Share on WhatsApp"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#E2E2DD] text-[#11664D] hover:bg-[#EDF7F3]"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                      </a>
                     </td>
                   </tr>
                 ))}

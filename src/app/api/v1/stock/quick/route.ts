@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireOwnerCompany, runInTenantTx } from "@/server/auth";
+import { runInTenantTx } from "@/server/auth";
+import { requireModulePermission } from "@/server/rbac";
 import { handleApiError, parseJsonBody } from "@/server/api";
 import { executeCommandInTx } from "@/server/commands";
 import { quickStockRequestSchema } from "@/validations/quick";
@@ -7,7 +8,7 @@ import { quickStockRequestSchema } from "@/validations/quick";
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
-  const auth = await requireOwnerCompany(request, { requireWrite: true });
+  const auth = await requireModulePermission(request, "stock", "create", { requireWrite: true });
   if (!auth.ok) return auth.response;
   const parsed = await parseJsonBody(request, quickStockRequestSchema);
   if (!parsed.ok) return parsed.response;

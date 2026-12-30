@@ -3,6 +3,7 @@
 import React, { useCallback, useState } from "react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, formatQtyDisplay } from "@/components/primitives";
+import { SectionTabBar, WORK_ORDER_TABS } from "@/components/ui/section-tab-bar";
 import { useToast } from "@/components/toast-provider";
 
 interface Opt { id: string; name?: string; order_number?: string; output_name?: string; state?: string }
@@ -48,6 +49,7 @@ export default function WorkIssuePage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="W03" title="Material issue to job" subtitle="Move raw materials into job custody or return unused stock back to warehouse." offlineMode="Queue" />
+      <SectionTabBar tabs={WORK_ORDER_TABS} ariaLabel="Work order workflow" />
       <form onSubmit={submit} className="grid gap-3 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 sm:grid-cols-2 xl:grid-cols-3">
         <select value={action} onChange={(e) => setAction(e.target.value as typeof action)} className="ds-control text-[14px]"><option value="issue_material">Issue to job</option><option value="return_material">Return unused</option></select>
         <select required value={runId} onChange={(e) => setRunId(e.target.value)} className="ds-control text-[14px]">{runs.map((r) => <option key={r.id} value={r.id}>{r.order_number} · {r.output_name}</option>)}</select>

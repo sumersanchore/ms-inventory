@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireOwnerCompany, runInTenantTx } from "@/server/auth";
+import { runInTenantTx } from "@/server/auth";
+import { requireModulePermission } from "@/server/rbac";
 import { AppError, handleApiError, parseJsonBody, todayInTimezone } from "@/server/api";
 import {
   advanceStreamRevision,
@@ -88,7 +89,7 @@ const schema = z.discriminatedUnion("kind", [
 ]);
 
 export async function GET(req: NextRequest) {
-  const auth = await requireOwnerCompany(req);
+  const auth = await requireModulePermission(req, "stock", "view");
   if (!auth.ok) return auth.response;
   try {
     const transfers = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
@@ -112,7 +113,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireOwnerCompany(req, { requireWrite: true });
+  const auth = await requireModulePermission(req, "stock", "create", { requireWrite: true });
   if (!auth.ok) return auth.response;
   const parsed = await parseJsonBody(req, schema);
   if (!parsed.ok) return parsed.response;

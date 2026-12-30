@@ -3,6 +3,7 @@
 import React, { useCallback, useState } from "react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, formatInr } from "@/components/primitives";
+import { SectionTabBar, WORK_ORDER_TABS } from "@/components/ui/section-tab-bar";
 import { useToast } from "@/components/toast-provider";
 
 interface Run { id: string; order_number: string; output_name: string; state: string; wip_balance: string }
@@ -44,6 +45,7 @@ export default function WorkOutputCostingPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader screenId="W05" title="Output & actual costing" subtitle="Allocate WIP + labour + overhead − scrap recovery directly into finished goods valuation." offlineMode="Mixed" />
+      <SectionTabBar tabs={WORK_ORDER_TABS} ariaLabel="Work order workflow" />
       <form onSubmit={submit} className="grid gap-4 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-5 sm:p-6 sm:grid-cols-2">
         <select required value={runId} onChange={(e) => setRunId(e.target.value)} className="ds-control text-[14px]">{runs.map((r) => <option key={r.id} value={r.id}>{r.order_number} (WIP {formatInr(r.wip_balance)})</option>)}</select>
         <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="ds-control text-[14px]">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>

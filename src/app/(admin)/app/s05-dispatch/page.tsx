@@ -2,10 +2,13 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
+import { Eye, MessageCircle } from "lucide-react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, StatusPill, formatQtyDisplay } from "@/components/primitives";
 import { FormDrawer, ListToolbar, FieldBox, EmptyRow } from "@/components/workspace-kit";
 import { useToast } from "@/components/toast-provider";
+import { InvoicePrintModal, type CompanyPrintInfo, type InvoiceDocView } from "@/components/sales/invoice-print-view";
+import { whatsAppShareUrl } from "@/lib/domain/invoice-helpers";
 
 interface Opt {
   id: string;
@@ -13,19 +16,15 @@ interface Opt {
   customer?: boolean;
   sales_rate?: string | null;
 }
-interface Doc {
-  id: string;
-  kind: string;
-  state: string;
-  number: string;
-  business_date: string;
-  party_name: string | null;
+interface Doc extends InvoiceDocView {
   total_qty: string;
 }
 
 export default function DispatchPage() {
   const toast = useToast();
+  const [company, setCompany] = useState<CompanyPrintInfo | null>(null);
   const [docs, setDocs] = useState<Doc[]>([]);
+  const [previewDoc, setPreviewDoc] = useState<Doc | null>(null);
   const [customers, setCustomers] = useState<Opt[]>([]);
   const [warehouses, setWarehouses] = useState<Opt[]>([]);
   const [items, setItems] = useState<Opt[]>([]);
@@ -43,8 +42,9 @@ export default function DispatchPage() {
       fetch("/api/v1/sales"),
       fetch("/api/v1/meta/bootstrap"),
     ]);
-    const sj = (await sr.json()) as { documents?: Doc[] };
+    const sj = (await sr.json()) as { company?: CompanyPrintInfo; documents?: Doc[] };
     const bj = (await br.json()) as { parties?: Opt[]; warehouses?: Opt[]; items?: Opt[] };
+    if (sj.company) setCompany(sj.company);
     setDocs((sj.documents ?? []).filter((d) => d.kind === "dispatch" || d.kind === "sell_now"));
     const c = (bj.parties ?? []).filter((p) => p.customer);
     setCustomers(c);
@@ -136,28 +136,63 @@ export default function DispatchPage() {
                   <th className="px-5 py-3">Date</th>
                   <th className="px-5 py-3 text-right">Qty</th>
                   <th className="px-5 py-3">Type</th>
+                  <th className="px-5 py-3 text-right">Share</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E2DD]">
-                {visible.map((d) => (
-                  <tr key={d.id} className="transition hover:bg-[#FAFAF8]">
-                    <td className="px-5 py-3.5 font-mono text-[12px] font-bold text-[#141517]">
-                      {d.number}
-                    </td>
-                    <td className="px-5 py-3.5 font-semibold text-[#22252A]">
-                      {d.party_name || "—"}
-                    </td>
-                    <td className="px-5 py-3.5 text-[#5A5F66]">{d.business_date}</td>
-                    <td className="px-5 py-3.5 text-right font-semibold">
-                      {formatQtyDisplay(d.total_qty)}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <StatusPill tone="success">
-                        {d.kind === "sell_now" ? "Sell Now" : "Challan"}
-                      </StatusPill>
-                    </td>
-                  </tr>
-                ))}
+                {visible.map((d) => {
+                  const waText = [
+                    company?.trade_name || company?.legal_name ? `*${company.trade_name || company.legal_name}*` : "",
+                    d.party_name ? `Customer: ${d.party_name}` : "",
+                    `Delivery Challan: *${d.number}*`,
+                    `Date: ${d.business_date}`,
+                    `Total Qty: ${formatQtyDisplay(d.total_qty)}`,
+                  ].filter(Boolean).join("\n");
+                  return (
+                    <tr
+                      key={d.id}
+                      onClick={() => setPreviewDoc(d)}
+                      className="cursor-pointer transition hover:bg-[#FAFAF8]"
+                    >
+                      <td className="px-5 py-3.5 font-mono text-[12px] font-bold text-[#0F4C81]">
+                        {d.number}
+                      </td>
+                      <td className="px-5 py-3.5 font-semibold text-[#22252A]">
+                        {d.party_name || "—"}
+                      </td>
+                      <td className="px-5 py-3.5 text-[#5A5F66]">{d.business_date}</td>
+                      <td className="px-5 py-3.5 text-right font-semibold">
+                        {formatQtyDisplay(d.total_qty)}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <StatusPill tone="success">
+                          {d.kind === "sell_now" ? "Sell Now" : "Challan"}
+                        </StatusPill>
+                      </td>
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDoc(d)}
+                            className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-[#E2E2DD] bg-white px-2 text-[11.5px] font-medium text-[#22252A] hover:bg-[#F6F6F4] cursor-pointer"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            View
+                          </button>
+                          <a
+                            href={whatsAppShareUrl(d.party_phone, waText)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-[#C3DECB] bg-[#EEF6F0] px-2 text-[11.5px] font-semibold text-[#145A32] hover:bg-[#E1F0E5]"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            Share
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -267,6 +302,14 @@ export default function DispatchPage() {
           </div>
         </form>
       </FormDrawer>
+
+      <InvoicePrintModal
+        doc={previewDoc}
+        company={company}
+        docTitle="Delivery Challan"
+        hidePaymentStatus
+        onClose={() => setPreviewDoc(null)}
+      />
     </div>
   );
 }

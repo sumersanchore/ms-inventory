@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireOwnerCompany, runInTenantTx } from "@/server/auth";
+import { runInTenantTx } from "@/server/auth";
+import { requireModulePermission } from "@/server/rbac";
 import { AppError, handleApiError, parseJsonBody, todayInTimezone } from "@/server/api";
 import {
   advanceStreamRevision,
@@ -20,7 +21,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const auth = await requireOwnerCompany(req);
+  const auth = await requireModulePermission(req, "job_work", "view");
   if (!auth.ok) return auth.response;
   try {
     const data = await runInTenantTx(auth.pool, auth.session.companyId, async (client) => {
@@ -80,7 +81,7 @@ const schema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(req: NextRequest) {
-  const auth = await requireOwnerCompany(req, { requireWrite: true });
+  const auth = await requireModulePermission(req, "job_work", "create", { requireWrite: true });
   if (!auth.ok) return auth.response;
   const parsed = await parseJsonBody(req, schema);
   if (!parsed.ok) return parsed.response;

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader, formatInr, formatQtyDisplay } from "@/components/primitives";
+import { SectionTabBar, REPORT_TABS } from "@/components/ui/section-tab-bar";
 import { BentoCard, SegmentedMeter } from "@/components/bento-visuals";
 import { DataTable, type ColumnDef } from "@/components/data-table";
 
@@ -40,6 +41,7 @@ export default function ValuationReportPage() {
   return (
     <div className="space-y-6">
       <PageHeader screenId="R02" title="Stock & valuation" subtitle={`Total carrying value across all SKUs: ${formatInr(total)} (unlike units are aggregated strictly by value).`} offlineMode="Cached" />
+      <SectionTabBar tabs={REPORT_TABS} ariaLabel="Reports" />
       {!loading && rows.length > 0 && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <BentoCard variant="soft" title="Total Carrying Value" className="lg:col-span-4">

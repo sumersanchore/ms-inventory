@@ -5,11 +5,13 @@ import Link from "next/link";
 import { Eye, MessageCircle } from "lucide-react";
 import { useScheduledLoad } from "@/hooks/use-scheduled-load";
 import { PageHeader, StatusPill, formatInr, formatQtyDisplay } from "@/components/primitives";
+import { SectionTabBar, SALES_FULFILLMENT_TABS } from "@/components/ui/section-tab-bar";
 import { FormDrawer, MiniStat, ListToolbar, FieldBox, EmptyRow } from "@/components/workspace-kit";
 import { MultiLineEditor, newTradeLine, type TradeLineDraft } from "@/components/trade/multi-line-editor";
 import { useToast } from "@/components/toast-provider";
 import { InvoicePrintModal, type CompanyPrintInfo, type InvoiceDocView } from "@/components/sales/invoice-print-view";
 import { whatsAppShareUrl } from "@/lib/domain/invoice-helpers";
+import { CancelDocModal } from "@/components/ui/cancel-doc-modal";
 
 interface Opt {
   id: string;
@@ -75,6 +77,29 @@ export default function SalesOrderPage() {
     [docs],
   );
 
+  const [cancelTarget, setCancelTarget] = useState<InvoiceDocView | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+
+  async function confirmCancel(reason: string) {
+    if (!cancelTarget) return;
+    setCancelBusy(true);
+    try {
+      const res = await fetch("/api/v1/sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "doc_cancel", docId: cancelTarget.id, reason }),
+      });
+      const j = (await res.json()) as { ok?: boolean; message?: string };
+      if (!res.ok || !j.ok) { toast.error("Cancel failed", j.message); return; }
+      toast.success(`Cancelled ${cancelTarget.number}`);
+      setCancelTarget(null);
+      setPreviewDoc(null);
+      void load();
+    } finally {
+      setCancelBusy(false);
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const validLines = lines.filter((l) => l.itemId && Number(l.qty) > 0);
@@ -135,6 +160,7 @@ export default function SalesOrderPage() {
           </Link>
         }
       />
+      <SectionTabBar tabs={SALES_FULFILLMENT_TABS} ariaLabel="Sales order fulfillment" />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <MiniStat label="Total Orders" value={docs.length} />
@@ -366,6 +392,15 @@ export default function SalesOrderPage() {
         docTitle="Sales Order"
         hidePaymentStatus
         onClose={() => setPreviewDoc(null)}
+        onCancel={(d) => setCancelTarget(d)}
+      />
+      <CancelDocModal
+        open={Boolean(cancelTarget)}
+        docNumber={cancelTarget?.number ?? ""}
+        docLabel="sales order"
+        busy={cancelBusy}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={confirmCancel}
       />
     </div>
   );

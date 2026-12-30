@@ -18,6 +18,7 @@ import {
   type CompanyPrintInfo,
   type InvoiceDocView,
 } from "@/components/sales/invoice-print-view";
+import { CancelDocModal } from "@/components/ui/cancel-doc-modal";
 
 interface PartyOpt {
   id: string;
@@ -506,6 +507,32 @@ export default function InvoiceSellNowPage() {
       void load();
     } finally {
       setPayBusy(false);
+    }
+  }
+
+  const [cancelTarget, setCancelTarget] = useState<InvoiceDocView | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+
+  async function confirmCancel(reason: string) {
+    if (!cancelTarget) return;
+    setCancelBusy(true);
+    try {
+      const res = await fetch("/api/v1/sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "doc_cancel", docId: cancelTarget.id, reason }),
+      });
+      const j = (await res.json()) as { ok?: boolean; message?: string };
+      if (!res.ok || !j.ok) {
+        toast.error("Cancel failed", j.message);
+        return;
+      }
+      toast.success(`Cancelled ${cancelTarget.number}`);
+      setCancelTarget(null);
+      setPreviewDoc(null);
+      void load();
+    } finally {
+      setCancelBusy(false);
     }
   }
 
@@ -1214,6 +1241,7 @@ export default function InvoiceSellNowPage() {
         onClose={() => setPreviewDoc(null)}
         onRecordPayment={openPayment}
         onDuplicate={duplicateInvoice}
+        onCancel={(d) => setCancelTarget(d)}
       />
 
       {/* Quick Record Payment Modal */}
@@ -1285,6 +1313,14 @@ export default function InvoiceSellNowPage() {
           </div>
         </div>
       )}
+      <CancelDocModal
+        open={Boolean(cancelTarget)}
+        docNumber={cancelTarget?.number ?? ""}
+        docLabel="invoice"
+        busy={cancelBusy}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={confirmCancel}
+      />
     </div>
   );
 }

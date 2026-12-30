@@ -45,6 +45,14 @@ import {
   isSampleModeEnabled,
   setSampleModeEnabled,
 } from "@/client/sample-mode";
+import {
+  ROLE_PRESETS,
+  getDemoRolePreview,
+  setDemoRolePreview,
+  navGroupAllowed,
+  type PermissionMatrix,
+  type TeamRole,
+} from "@/lib/domain/rbac";
 
 export interface NavItem {
   label: string;
@@ -270,6 +278,10 @@ export interface AppShellContext {
   warehouses: { id: string; code: string; name: string }[];
   enabledModules: string[];
   setupRequired?: boolean;
+  isMember?: boolean;
+  role?: TeamRole;
+  permissions?: PermissionMatrix | undefined;
+  canViewCost?: boolean;
 }
 
 export function AppShell({
@@ -305,6 +317,23 @@ export function AppShell({
   });
   const [selectedWarehouse, setSelectedWarehouse] = useState(user.warehouses[0]?.id ?? "");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [previewRole, setPreviewRole] = useState<TeamRole>("owner");
+  const isRealMember = Boolean(user.isMember);
+  const effectiveRole: TeamRole = isRealMember ? (user.role ?? "storekeeper") : previewRole;
+  const effectivePerms: PermissionMatrix = isRealMember
+    ? (user.permissions ?? ROLE_PRESETS[effectiveRole].permissions)
+    : ROLE_PRESETS[previewRole].permissions;
+
+  useEffect(() => {
+    if (isRealMember) return;
+    const syncRole = () => setPreviewRole(getDemoRolePreview());
+    const timer = window.setTimeout(syncRole, 0);
+    window.addEventListener("ms-demo-role-change", syncRole);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("ms-demo-role-change", syncRole);
+    };
+  }, [isRealMember]);
 
   const { online } = useOfflineSyncState();
 
@@ -616,7 +645,9 @@ export function AppShell({
 
           {/* Items, Inventory, Sales, Purchases */}
           <div className="pt-1 space-y-0.5">
-            {NAV_GROUPS.map((group) => {
+            {NAV_GROUPS.filter((g) =>
+              navGroupAllowed(effectiveRole, effectivePerms, g.key),
+            ).map((group) => {
               const Icon = group.icon;
               const isOpen = !!openGroups[group.key];
               const groupActive = group.items.some((i) => isItemActive(i));
@@ -790,6 +821,11 @@ export function AppShell({
               <div className="border-b border-[#E2E2DD] px-3 py-2.5">
                 <p className="truncate text-[14px] font-bold text-[#141517]">{user.displayName}</p>
                 <p className="truncate text-[12px] font-medium text-[#5A5F66]">{user.email}</p>
+                {isRealMember && (
+                  <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#EEF3F8] px-2 py-0.5 text-[11px] font-bold text-[#0F4C81]">
+                    {ROLE_PRESETS[effectiveRole]?.label ?? effectiveRole}
+                  </p>
+                )}
                 {user.companyName && (
                   <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#EFEFEC] px-2 py-0.5 text-[11px] font-bold text-[#4B5057]">
                     <Building2 className="h-3 w-3" strokeWidth={1.75} />
@@ -798,22 +834,34 @@ export function AppShell({
                 )}
               </div>
               <div className="py-1 space-y-0.5">
-                <Link
-                  href="/app/c03-tax"
-                  onClick={() => setProfileOpen(false)}
-                  className="flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-3 text-[14px] font-semibold text-[#22252A] hover:bg-[#FAFAF8] hover:text-[#0F4C81]"
-                >
-                  <Settings className="h-4 w-4 text-[#5A5F66]" strokeWidth={1.75} />
-                  Company & Tax
-                </Link>
-                <Link
-                  href="/app/c06-security"
-                  onClick={() => setProfileOpen(false)}
-                  className="flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-3 text-[14px] font-semibold text-[#22252A] hover:bg-[#FAFAF8] hover:text-[#0F4C81]"
-                >
-                  <ShieldCheck className="h-4 w-4 text-[#5A5F66]" strokeWidth={1.75} />
-                  Account Security
-                </Link>
+                {!isRealMember && (
+                  <>
+                    <Link
+                      href="/app/m10-people"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-3 text-[14px] font-semibold text-[#22252A] hover:bg-[#FAFAF8] hover:text-[#0F4C81]"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-[#5A5F66]" strokeWidth={1.75} />
+                      Team &amp; Access
+                    </Link>
+                    <Link
+                      href="/app/c03-tax"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-3 text-[14px] font-semibold text-[#22252A] hover:bg-[#FAFAF8] hover:text-[#0F4C81]"
+                    >
+                      <Settings className="h-4 w-4 text-[#5A5F66]" strokeWidth={1.75} />
+                      Company & Tax
+                    </Link>
+                    <Link
+                      href="/app/c06-security"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-3 text-[14px] font-semibold text-[#22252A] hover:bg-[#FAFAF8] hover:text-[#0F4C81]"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-[#5A5F66]" strokeWidth={1.75} />
+                      Account Security
+                    </Link>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -827,7 +875,7 @@ export function AppShell({
                 </button>
               </div>
               <div className="border-t border-[#E2E2DD] pt-1 space-y-0.5">
-                {!user.setupRequired && (
+                {!user.setupRequired && !isRealMember && (
                   <button
                     type="button"
                     disabled={sampleBusy || !online}
@@ -1084,6 +1132,22 @@ export function AppShell({
             </div>
           </div>
         </header>
+
+        {/* Slim Role Preview Banner (Owner only) */}
+        {!isRealMember && previewRole !== "owner" && !setupBlocked && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7D1AE] bg-[#FFF8EB] px-4 py-1.5 text-[12px] font-semibold text-[#7A4B00] md:px-6 lg:px-8 no-print">
+            <span>
+              <strong>Previewing as {ROLE_PRESETS[previewRole].label}</strong> — Sidebar shows only the modules this role can access.
+            </span>
+            <button
+              type="button"
+              onClick={() => setDemoRolePreview("owner")}
+              className="rounded-[5px] border border-[#E7D1AE] bg-white px-2.5 py-1 text-[11px] font-bold text-[#7A4B00] hover:bg-[#FBF5EB] cursor-pointer"
+            >
+              Switch back to Owner
+            </button>
+          </div>
+        )}
 
         {/* Slim Local Sample Preview Banner */}
         {sampleEnabled && !setupBlocked && (
