@@ -155,10 +155,10 @@ const BOTTOM_LINKS: {
   href: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }[] = [
-  { label: "Reports", href: "/app/r01-reports", icon: BarChart3 },
-  { label: "Settings", href: "/app/c03-tax", icon: Settings },
-  { label: "Templates", href: "/app/c04-templates", icon: FolderOpen },
-];
+    { label: "Reports", href: "/app/r01-reports", icon: BarChart3 },
+    { label: "Settings", href: "/app/c03-tax", icon: Settings },
+    { label: "Templates", href: "/app/c04-templates", icon: FolderOpen },
+  ];
 
 interface FeatureSection {
   title: string;
@@ -583,9 +583,8 @@ export function AppShell({
       <div className="flex h-full min-h-0 flex-col bg-[#16181D] text-[#E5E7EB]">
         {/* Brand Header */}
         <div
-          className={`flex h-[54px] shrink-0 items-center border-b border-white/[0.08] ${
-            compact ? "justify-center px-2" : "justify-between px-4"
-          }`}
+          className={`flex h-[54px] shrink-0 items-center border-b border-white/[0.08] ${compact ? "justify-center px-2" : "justify-between px-4"
+            }`}
         >
           <Link
             href="/app/a05-overview"
@@ -626,18 +625,15 @@ export function AppShell({
           <Link
             href={TOP_HOME.href}
             title={compact ? TOP_HOME.label : undefined}
-            className={`group relative flex min-h-[34px] items-center rounded-[5px] text-[13px] font-medium transition-colors ${
-              compact ? "justify-center px-0" : "gap-2.5 px-2.5"
-            } ${
-              isHome
+            className={`group relative flex min-h-[34px] items-center rounded-[5px] text-[13px] font-medium transition-colors ${compact ? "justify-center px-0" : "gap-2.5 px-2.5"
+              } ${isHome
                 ? "bg-white/[0.1] font-semibold text-white before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[2px] before:bg-[#60A5FA]"
                 : "text-[#B6BCC6] hover:bg-white/[0.06] hover:text-white"
-            }`}
+              }`}
           >
             <Home
-              className={`h-[15px] w-[15px] shrink-0 ${
-                isHome ? "text-white" : "text-[#7C838F] group-hover:text-white"
-              }`}
+              className={`h-[15px] w-[15px] shrink-0 ${isHome ? "text-white" : "text-[#7C838F] group-hover:text-white"
+                }`}
               strokeWidth={1.75}
             />
             {!compact && <span className="truncate">{TOP_HOME.label}</span>}
@@ -668,19 +664,16 @@ export function AppShell({
                         }));
                       }
                     }}
-                    className={`group flex min-h-[34px] w-full items-center rounded-[5px] text-[13px] font-medium transition-colors cursor-pointer ${
-                      compact ? "justify-center px-0" : "justify-between px-2.5"
-                    } ${
-                      groupActive
+                    className={`group flex min-h-[34px] w-full items-center rounded-[5px] text-[13px] font-medium transition-colors cursor-pointer ${compact ? "justify-center px-0" : "justify-between px-2.5"
+                      } ${groupActive
                         ? "bg-white/[0.07] font-semibold text-white"
                         : "text-[#B6BCC6] hover:bg-white/[0.05] hover:text-white"
-                    }`}
+                      }`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <Icon
-                        className={`h-[15px] w-[15px] shrink-0 ${
-                          groupActive ? "text-white" : "text-[#7C838F] group-hover:text-white"
-                        }`}
+                        className={`h-[15px] w-[15px] shrink-0 ${groupActive ? "text-white" : "text-[#7C838F] group-hover:text-white"
+                          }`}
                         strokeWidth={1.75}
                       />
                       {!compact && <span className="truncate">{group.label}</span>}
@@ -708,11 +701,10 @@ export function AppShell({
                             key={item.href}
                             href={item.href}
                             onClick={() => setQueryString(item.href.includes("?") ? `?${item.href.split("?")[1]}` : "")}
-                            className={`flex min-h-[30px] items-center rounded-[4px] px-2 text-[12.5px] transition-colors ${
-                              active
-                                ? "bg-white/[0.1] font-semibold text-white"
-                                : "font-normal text-[#969DA8] hover:bg-white/[0.05] hover:text-white"
-                            }`}
+                            className={`flex min-h-[30px] items-center rounded-[4px] px-2 text-[12.5px] transition-colors ${active
+                              ? "bg-white/[0.1] font-semibold text-white"
+                              : "font-normal text-[#969DA8] hover:bg-white/[0.05] hover:text-white"
+                              }`}
                           >
                             <span className="truncate">{item.label}</span>
                           </Link>
@@ -735,18 +727,15 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   title={compact ? item.label : undefined}
-                  className={`group flex min-h-[34px] items-center rounded-[5px] text-[13px] font-medium transition-colors ${
-                    compact ? "justify-center px-0" : "gap-2.5 px-2.5"
-                  } ${
-                    active
+                  className={`group flex min-h-[34px] items-center rounded-[5px] text-[13px] font-medium transition-colors ${compact ? "justify-center px-0" : "gap-2.5 px-2.5"
+                    } ${active
                       ? "bg-white/[0.1] font-semibold text-white"
                       : "text-[#B6BCC6] hover:bg-white/[0.05] hover:text-white"
-                  }`}
+                    }`}
                 >
                   <Icon
-                    className={`h-[15px] w-[15px] shrink-0 ${
-                      active ? "text-white" : "text-[#7C838F] group-hover:text-white"
-                    }`}
+                    className={`h-[15px] w-[15px] shrink-0 ${active ? "text-white" : "text-[#7C838F] group-hover:text-white"
+                      }`}
                     strokeWidth={1.75}
                   />
                   {!compact && <span className="truncate">{item.label}</span>}
@@ -759,18 +748,15 @@ export function AppShell({
               type="button"
               title={compact ? "Configure Features" : undefined}
               onClick={() => setFeaturesOpen(true)}
-              className={`group flex min-h-[34px] w-full items-center rounded-[5px] text-[13px] font-medium transition-colors cursor-pointer ${
-                compact ? "justify-center px-0" : "gap-2.5 px-2.5"
-              } ${
-                featuresOpen
+              className={`group flex min-h-[34px] w-full items-center rounded-[5px] text-[13px] font-medium transition-colors cursor-pointer ${compact ? "justify-center px-0" : "gap-2.5 px-2.5"
+                } ${featuresOpen
                   ? "bg-white/10 text-white"
                   : "text-[#969DA8] hover:bg-white/[0.05] hover:text-white"
-              }`}
+                }`}
             >
               <SlidersHorizontal
-                className={`h-[15px] w-[15px] shrink-0 ${
-                  featuresOpen ? "text-white" : "text-[#7C838F] group-hover:text-white"
-                }`}
+                className={`h-[15px] w-[15px] shrink-0 ${featuresOpen ? "text-white" : "text-[#7C838F] group-hover:text-white"
+                  }`}
                 strokeWidth={1.75}
               />
               {!compact && <span className="truncate">Configure Features</span>}
@@ -785,9 +771,8 @@ export function AppShell({
             onClick={() => setProfileOpen((v) => !v)}
             aria-expanded={profileOpen}
             aria-label="Open account menu"
-            className={`flex w-full items-center rounded-[5px] p-1.5 text-left transition-colors hover:bg-white/[0.06] cursor-pointer ${
-              compact ? "justify-center" : "gap-2.5"
-            }`}
+            className={`flex w-full items-center rounded-[5px] p-1.5 text-left transition-colors hover:bg-white/[0.06] cursor-pointer ${compact ? "justify-center" : "gap-2.5"
+              }`}
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-[#0F4C81] text-[11px] font-bold text-white">
               {initials}
@@ -812,11 +797,10 @@ export function AppShell({
 
           {profileOpen && (
             <div
-              className={`animate-ds-pop absolute z-50 w-64 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-2 shadow-[var(--shadow-popover)] ${
-                compact
-                  ? "bottom-3 left-[calc(100%+12px)]"
-                  : "bottom-[calc(100%+8px)] left-3 right-3 w-auto"
-              }`}
+              className={`animate-ds-pop absolute z-50 w-64 rounded-[6px] border border-[#E2E2DD] bg-[#FFFFFF] p-2 shadow-[var(--shadow-popover)] ${compact
+                ? "bottom-3 left-[calc(100%+12px)]"
+                : "bottom-[calc(100%+8px)] left-3 right-3 w-auto"
+                }`}
             >
               <div className="border-b border-[#E2E2DD] px-3 py-2.5">
                 <p className="truncate text-[14px] font-bold text-[#141517]">{user.displayName}</p>
@@ -909,9 +893,8 @@ export function AppShell({
     <div className="min-h-screen bg-[#F6F6F4] text-[#22252A] md:flex md:h-dvh md:overflow-hidden print:h-auto print:overflow-visible">
       {/* Desktop / Tablet Anchored Full-Height Matte Sidebar */}
       <aside
-        className={`hidden md:block shrink-0 transition-[width] duration-150 md:h-full md:min-h-0 border-r border-[#1F232B] bg-[#16181D] z-30 ${
-          collapsed ? "w-[60px]" : "w-[224px]"
-        }`}
+        className={`hidden md:block shrink-0 transition-[width] duration-150 md:h-full md:min-h-0 border-r border-[#1F232B] bg-[#16181D] z-30 ${collapsed ? "w-[60px]" : "w-[224px]"
+          }`}
       >
         {renderSidebarNav(false)}
       </aside>
@@ -1041,11 +1024,10 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setSyncOpen(true)}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-[5px] border px-2.5 text-[12px] font-semibold transition-colors cursor-pointer ${
-                !online
-                  ? "border-[#E7D1AE] bg-[#FBF5EB] text-[#9A5B00] hover:bg-[#F5E7CE]"
-                  : "border-[#C5D6E6] bg-[#EEF3F8] text-[#0F4C81] hover:bg-[#DCE6F0]"
-              }`}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-[5px] border px-2.5 text-[12px] font-semibold transition-colors cursor-pointer ${!online
+                ? "border-[#E7D1AE] bg-[#FBF5EB] text-[#9A5B00] hover:bg-[#F5E7CE]"
+                : "border-[#C5D6E6] bg-[#EEF3F8] text-[#0F4C81] hover:bg-[#DCE6F0]"
+                }`}
               aria-label="Open Sync Centre"
             >
               {online ? (
@@ -1063,18 +1045,16 @@ export function AppShell({
                 disabled={sampleBusy}
                 onClick={toggleSampleData}
                 title="Preview Steel & Alloys sample data locally (never saved to database)"
-                className={`inline-flex h-8 items-center gap-1.5 rounded-[5px] border px-2.5 text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
-                  sampleEnabled
-                    ? "border-[#C5D6E6] bg-[#EEF3F8] text-[#0F4C81] hover:bg-[#DCE6F0]"
-                    : "border-[#E2E2DD] bg-[#FFFFFF] text-[#5A5F66] hover:border-[#C9C9C2] hover:bg-[#FAFAF8] hover:text-[#141517]"
-                }`}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-[5px] border px-2.5 text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${sampleEnabled
+                  ? "border-[#C5D6E6] bg-[#EEF3F8] text-[#0F4C81] hover:bg-[#DCE6F0]"
+                  : "border-[#E2E2DD] bg-[#FFFFFF] text-[#5A5F66] hover:border-[#C9C9C2] hover:bg-[#FAFAF8] hover:text-[#141517]"
+                  }`}
                 aria-label="Toggle sample data"
                 aria-pressed={sampleEnabled}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${
-                    sampleEnabled ? "bg-[#0F4C81]" : "bg-[#C9C9C2]"
-                  }`}
+                  className={`h-2 w-2 rounded-full ${sampleEnabled ? "bg-[#0F4C81]" : "bg-[#C9C9C2]"
+                    }`}
                 />
                 <span className="hidden sm:inline">
                   {sampleBusy ? "Cleaning..." : sampleEnabled ? "Sample: ON" : "Sample: OFF"}
@@ -1208,9 +1188,8 @@ export function AppShell({
             <Link
               key={tab.href}
               href={tab.href}
-              className={`flex min-h-[48px] min-w-[68px] flex-col items-center justify-center gap-0.5 rounded-[5px] px-2 text-[11px] font-bold transition-colors ${
-                active ? "bg-[#EEF3F8] text-[#0F4C81]" : "text-[#5A5F66]"
-              }`}
+              className={`flex min-h-[48px] min-w-[68px] flex-col items-center justify-center gap-0.5 rounded-[5px] px-2 text-[11px] font-bold transition-colors ${active ? "bg-[#EEF3F8] text-[#0F4C81]" : "text-[#5A5F66]"
+                }`}
             >
               <Icon className="h-5 w-5" strokeWidth={1.75} />
               {tab.label}
@@ -1287,11 +1266,10 @@ export function AppShell({
                             <Link
                               href={item.href}
                               onClick={() => setFeaturesOpen(false)}
-                              className={`flex min-h-[36px] items-center justify-between rounded-[10px] px-2.5 py-1.5 text-[13px] transition-colors ${
-                                pathname === item.href
-                                  ? "bg-[#EEF3F8] font-bold text-[#0F4C81]"
-                                  : "font-medium text-[#4B5057] hover:bg-[#FAFAF8] hover:text-[#0F4C81]"
-                              }`}
+                              className={`flex min-h-[36px] items-center justify-between rounded-[10px] px-2.5 py-1.5 text-[13px] transition-colors ${pathname === item.href
+                                ? "bg-[#EEF3F8] font-bold text-[#0F4C81]"
+                                : "font-medium text-[#4B5057] hover:bg-[#FAFAF8] hover:text-[#0F4C81]"
+                                }`}
                             >
                               <span className="truncate">{item.label}</span>
                               <span className="ml-2 rounded-full bg-[#EFEFEC] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#5A5F66]">
